@@ -48,3 +48,5 @@ functions/serviceAccountKey.json
 functions/migrate_owner_private.js
 
 functions/node_modules/
+
+functions/node_modules/
