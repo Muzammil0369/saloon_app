@@ -1,12 +1,16 @@
 // lib/features/owner/screens/owner_staff_screen.dart
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:saloon_app/core/theme/app_colors.dart';
 import 'package:saloon_app/core/theme/app_text_styles.dart';
 import 'package:saloon_app/core/theme/theme_helper.dart';
 import 'package:saloon_app/core/services/auth_service.dart';
+import 'package:saloon_app/core/services/staff_service.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class OwnerStaffScreen extends StatefulWidget {
   const OwnerStaffScreen({super.key});
@@ -16,6 +20,9 @@ class OwnerStaffScreen extends StatefulWidget {
 }
 
 class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
+  final StaffService _staff = StaffService();
+  bool _busy = false;
+
   String get _ownerId => Get.find<AuthService>().uid ?? '';
 
   @override
@@ -29,30 +36,78 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: StreamBuilder<DocumentSnapshot>(
-        stream: FirebaseFirestore.instance.collection('owners').doc(_ownerId).snapshots(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          final data = snapshot.data!.data() as Map<String, dynamic>;
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppColors.primaryPink,
+        icon: const Icon(Icons.person_add_rounded, color: Colors.white),
+        label: const Text('Add staff', style: TextStyle(color: Colors.white)),
+        onPressed: _busy ? null : _addStaff,
+      ),
+      // While a staff change is saving, the list shows skeleton bones
+      // (tile screen), and the Add button is disabled.
+      body: Skeletonizer(
+        enabled: _busy,
+        child: StreamBuilder<DocumentSnapshot>(
+          stream: FirebaseFirestore.instance.collection('owners').doc(_ownerId).snapshots(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) {
+              // Placeholder cards use the same fields as real cards, so the
+              // skeleton has the same height and layout as the loaded list.
+              return Skeletonizer(
+                enabled: true,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+                  children: List.generate(
+                    4,
+                        (_) => _buildStaffCard(
+                      name: 'Staff member name',
+                      role: 'shagird_worker'.tr,
+                      phone: '03000000000',
+                      fatherName: 'Father name',
+                      cnic: '00000-0000000-0',
+                      isOwner: false,
+                      theme: theme,
+                      trailing: const SizedBox(width: 40),
+                    ),
+                  ),
+                ),
+              );
+            }
+            final data = snapshot.data!.data() as Map<String, dynamic>;
 
-          // Sensitive worker fields (CNIC, father's name) live in owner_private
-          return StreamBuilder<DocumentSnapshot>(
-            stream: FirebaseFirestore.instance.collection('owner_private').doc(_ownerId).snapshots(),
-            builder: (context, privSnap) {
-              final privData = privSnap.data?.data() as Map<String, dynamic>?;
-              final privateWorkers = privData?['workers'] as List? ?? [];
-              return _buildList(data, privateWorkers, theme);
-            },
-          );
-        },
+            return StreamBuilder<DocumentSnapshot>(
+              stream: FirebaseFirestore.instance.collection('owner_private').doc(_ownerId).snapshots(),
+              builder: (context, privSnap) {
+                final privData = privSnap.data?.data() as Map<String, dynamic>?;
+                final privateWorkers = privData?['workers'] as List? ?? [];
+                return _buildList(data, privateWorkers, theme);
+              },
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildList(Map<String, dynamic> data, List privateWorkers, ThemeHelper theme) {
-    final workers = data['workers'] as List? ?? [];
-    final hasCoworkers = data['hasCoworkers'] ?? false;
+    // Active workers only, each with a stable id (legacy workers get staff_<index>).
+    final List<Map<String, dynamic>> workers = [];
+    final rawWorkers = data['workers'] as List? ?? [];
+    for (var i = 0; i < rawWorkers.length; i++) {
+      final w = Map<String, dynamic>.from(rawWorkers[i] as Map);
+      if (w['isActive'] == false) continue;
+      w['id'] ??= 'staff_$i';
+      workers.add(w);
+    }
 
+    // Sensitive details, matched by id (never by list position).
+    final Map<String, Map<String, dynamic>> privById = {};
+    for (var i = 0; i < privateWorkers.length; i++) {
+      final p = Map<String, dynamic>.from(privateWorkers[i] as Map);
+      final id = (p['id'] ?? 'staff_$i') as String;
+      privById[id] = p;
+    }
+
+    final hasCoworkers = data['hasCoworkers'] ?? false;
     if (!hasCoworkers || workers.isEmpty) {
       return Center(
         child: Column(
@@ -69,11 +124,10 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.all(20),
-      itemCount: workers.length + 1, // +1 for owner (Ustad)
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), // room for the Add button
+      itemCount: workers.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
-          // Owner (Ustad) card
           return _buildStaffCard(
             name: data['ownerName'] ?? data['fullName'] ?? 'owner'.tr,
             role: 'ustad_owner'.tr,
@@ -86,10 +140,9 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
           );
         }
 
-        final worker = workers[index - 1] as Map<String, dynamic>;
-        final priv = index - 1 < privateWorkers.length
-            ? privateWorkers[index - 1] as Map<String, dynamic>
-            : <String, dynamic>{};
+        final worker = workers[index - 1];
+        final id = worker['id'] as String;
+        final priv = privById[id] ?? <String, dynamic>{};
 
         return _buildStaffCard(
           name: worker['name'] ?? 'Unknown',
@@ -101,10 +154,119 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
           rating: (worker['rating'] ?? 0.0).toDouble(),
           reviewCount: worker['reviewCount'] ?? 0,
           theme: theme,
+          trailing: PopupMenuButton<String>(
+            enabled: !_busy,
+            onSelected: (action) {
+              if (action == 'edit') {
+                _editStaff(id, worker['name'] ?? '', priv['fatherName'] ?? '', priv['cnic'] ?? '');
+              } else if (action == 'remove') {
+                _removeStaff(id, worker['name'] ?? 'this worker');
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'remove', child: Text('Remove', style: TextStyle(color: Colors.red))),
+            ],
+          ),
         );
       },
     );
   }
+
+  // ───────────── Actions ─────────────
+
+  Future<void> _addStaff() async {
+    final result = await _showWorkerForm(title: 'Add staff member');
+    if (result == null) return;
+    await _run(() => _staff.addWorker(
+      _ownerId,
+      name: result.name,
+      fatherName: result.fatherName,
+      cnic: result.cnic,
+      photo: result.photo,
+    ));
+  }
+
+  Future<void> _editStaff(String id, String name, String fatherName, String cnic) async {
+    final result = await _showWorkerForm(
+      title: 'Edit staff member',
+      name: name,
+      fatherName: fatherName,
+      cnic: cnic,
+    );
+    if (result == null) return;
+    await _run(() => _staff.updateWorker(
+      _ownerId,
+      id,
+      name: result.name,
+      fatherName: result.fatherName,
+      cnic: result.cnic,
+      newPhoto: result.photo,
+    ));
+  }
+
+  Future<void> _removeStaff(String id, String name) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove staff member?'),
+        content: Text('$name will no longer appear for new bookings. Past bookings are kept.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await _run(() async {
+      final removed = await _staff.removeWorker(_ownerId, id);
+      if (!removed) {
+        Get.snackbar(
+          'Cannot remove',
+          '$name still has upcoming bookings. Cancel or reassign them first.',
+          backgroundColor: Colors.redAccent,
+          colorText: Colors.white,
+        );
+      }
+    });
+  }
+
+  /// Runs a Firestore/upload action with a busy flag and an error message.
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      Get.snackbar('Error', 'Could not save changes: $e',
+          backgroundColor: Colors.redAccent, colorText: Colors.white);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<_WorkerFormResult?> _showWorkerForm({
+    required String title,
+    String name = '',
+    String fatherName = '',
+    String cnic = '',
+  }) {
+    return showDialog<_WorkerFormResult>(
+      context: context,
+      builder: (_) => _WorkerFormDialog(
+        title: title,
+        name: name,
+        fatherName: fatherName,
+        cnic: cnic,
+      ),
+    );
+  }
+
+  // ───────────── Card ─────────────
 
   Widget _buildStaffCard({
     required String name,
@@ -117,6 +279,7 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
     double rating = 0.0,
     int reviewCount = 0,
     required ThemeHelper theme,
+    Widget? trailing,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -129,9 +292,9 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
       ),
       child: Row(
         children: [
-          // Profile Image
           Container(
-            width: 60, height: 60,
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: isOwner ? AppColors.primaryPink : theme.borderColor, width: 2),
@@ -151,15 +314,18 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
                 : null,
           ),
           const SizedBox(width: 16),
-
-          // Info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Text(name, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold, color: theme.textColor)),
+                    Flexible(
+                      child: Text(name,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodyLarge.copyWith(
+                              fontWeight: FontWeight.bold, color: theme.textColor)),
+                    ),
                     if (isOwner) ...[
                       const SizedBox(width: 8),
                       Container(
@@ -169,7 +335,8 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text('ustad'.tr,
-                            style: TextStyle(fontSize: 10, color: AppColors.primaryPink, fontWeight: FontWeight.w600)),
+                            style: TextStyle(
+                                fontSize: 10, color: AppColors.primaryPink, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ],
@@ -179,7 +346,8 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Icon(Icons.star_rounded, size: 14,
+                    Icon(Icons.star_rounded,
+                        size: 14,
                         color: reviewCount > 0 ? Colors.amber : theme.mutedTextColor.withValues(alpha: 0.4)),
                     const SizedBox(width: 3),
                     Text(
@@ -214,6 +382,7 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
               ],
             ),
           ),
+          if (trailing != null) trailing,
         ],
       ),
     );
@@ -230,5 +399,127 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
       }
     }
     return null;
+  }
+}
+
+// ───────────── Add / edit form ─────────────
+
+class _WorkerFormResult {
+  final String name;
+  final String fatherName;
+  final String cnic;
+  final File? photo;
+  const _WorkerFormResult({
+    required this.name,
+    required this.fatherName,
+    required this.cnic,
+    this.photo,
+  });
+}
+
+class _WorkerFormDialog extends StatefulWidget {
+  final String title;
+  final String name;
+  final String fatherName;
+  final String cnic;
+  const _WorkerFormDialog({
+    required this.title,
+    required this.name,
+    required this.fatherName,
+    required this.cnic,
+  });
+
+  @override
+  State<_WorkerFormDialog> createState() => _WorkerFormDialogState();
+}
+
+class _WorkerFormDialogState extends State<_WorkerFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name = TextEditingController(text: widget.name);
+  late final TextEditingController _father = TextEditingController(text: widget.fatherName);
+  late final TextEditingController _cnic = TextEditingController(text: widget.cnic);
+  File? _photo;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _father.dispose();
+    _cnic.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final x = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 500,
+      maxHeight: 500,
+    );
+    if (x != null) setState(() => _photo = File(x.path));
+  }
+
+  String? _required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GestureDetector(
+                onTap: _pickPhoto,
+                child: CircleAvatar(
+                  radius: 36,
+                  backgroundImage: _photo != null ? FileImage(_photo!) : null,
+                  child: _photo == null ? const Icon(Icons.camera_alt) : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Full name *'),
+                validator: _required,
+              ),
+              TextFormField(
+                controller: _father,
+                decoration: const InputDecoration(labelText: 'Father name *'),
+                validator: _required,
+              ),
+              TextFormField(
+                controller: _cnic,
+                decoration: const InputDecoration(labelText: 'CNIC (optional)'),
+                keyboardType: TextInputType.number,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (_formKey.currentState!.validate()) {
+              Navigator.pop(
+                context,
+                _WorkerFormResult(
+                  name: _name.text.trim(),
+                  fatherName: _father.text.trim(),
+                  cnic: _cnic.text.trim(),
+                  photo: _photo,
+                ),
+              );
+            }
+          },
+          child: const Text('Save'),
+        ),
+      ],
+    );
   }
 }

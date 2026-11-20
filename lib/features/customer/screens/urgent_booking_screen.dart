@@ -402,13 +402,13 @@ class _UrgentBookingScreenState extends State<UrgentBookingScreen> {
     final workers = (data['workers'] as List?) ?? [];
     for (var i = 0; i < workers.length; i++) {
       final w = workers[i];
-      if (w is Map) {
-        pool.add({
-          'id': 'staff_$i',
-          'name': w['name'] ?? 'Staff ${i + 1}',
-          'rating': _toNum(w['rating']).toDouble(),
-        });
-      }
+      if (w is! Map) continue;
+      if (w['isActive'] == false) continue; // removed staff are never assigned
+      pool.add({
+        'id': (w['id'] ?? 'staff_$i').toString(),
+        'name': w['name'] ?? 'Staff ${i + 1}',
+        'rating': _toNum(w['rating']).toDouble(),
+      });
     }
     pool.sort(
             (a, b) => (b['rating'] as double).compareTo(a['rating'] as double));

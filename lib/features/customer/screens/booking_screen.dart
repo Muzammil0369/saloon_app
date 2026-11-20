@@ -129,8 +129,9 @@ class _BookingScreenState extends State<BookingScreen> {
     final workers = widget.salon['workers'] as List? ?? [];
     for (var i = 0; i < workers.length; i++) {
       final w = workers[i] as Map<String, dynamic>;
+      if (w['isActive'] == false) continue;
       pool.add({
-        'id': 'staff_$i',
+        'id': w['id'] ?? 'staff_$i',
         'name': w['name'] ?? 'Staff ${i + 1}',
         'imageUrl': w['profileImage'],
         'isOwner': false,
@@ -765,6 +766,39 @@ class _BookingScreenState extends State<BookingScreen> {
       Get.snackbar('error'.tr, 'slot_just_taken'.tr,
           backgroundColor: Colors.redAccent, colorText: Colors.white);
       _loadBookedSlotsForDay(_selectedDay!); // refresh so it shows as taken
+    } on FirebaseException catch (e) {
+      if (e.code == 'unavailable') {
+        // The write may have succeeded even though the response was lost.
+        bool saved = false;
+        try {
+          final doc = await bookingRef.get(const GetOptions(source: Source.server));
+          saved = doc.exists;
+        } catch (_) {
+          saved = false;
+        }
+
+        if (saved) {
+          setState(() => _isLoading = false);
+          _bookingController.discountRate.value = 0.0;
+          NotificationWriter.newBooking(bookingRef.id);
+          _notifyOwnerOfNewBooking(bookingRef.id);
+          Get.to(
+                () => SuccessScreen(
+              bookingId: bookingRef.id,
+              dateTime:
+              '${_selectedDay!.toString().split(' ')[0]} · $_selectedTime',
+            ),
+          );
+          return;
+        }
+      }
+      setState(() => _isLoading = false);
+      Get.snackbar(
+        'error'.tr,
+        'Connection lost. Check My Bookings before trying again.',
+        backgroundColor: Colors.redAccent,
+        colorText: Colors.white,
+      );
     } catch (e) {
       setState(() => _isLoading = false);
       Get.snackbar(

@@ -114,6 +114,7 @@ class _CustomerSearchScreenState extends State<CustomerSearchScreen>
 
         final workers = ((data['workers'] as List<dynamic>?) ?? [])
             .whereType<Map>()
+            .where((w) => w['isActive'] != false)
             .map((w) => {
           'name': (w['name'] ?? '').toString(),
           'imageUrl': w['profileImage'],
