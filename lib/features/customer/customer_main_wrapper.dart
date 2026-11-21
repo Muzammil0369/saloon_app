@@ -13,7 +13,15 @@ import '../../core/controllers/salon_controller.dart';
 
 class CustomerMainWrapper extends StatefulWidget {
   final int initialIndex;
-  const CustomerMainWrapper({super.key, this.initialIndex = 0});
+  final String bookingsTab;
+  final String? highlightBookingId;
+
+  const CustomerMainWrapper({
+    super.key,
+    this.initialIndex = 0,
+    this.bookingsTab = 'upcoming',
+    this.highlightBookingId,
+  });
 
   @override
   State<CustomerMainWrapper> createState() => _CustomerMainWrapperState();
@@ -51,7 +59,10 @@ class _CustomerMainWrapperState extends State<CustomerMainWrapper> {
     final List<Widget> screens = [
       CustomerHomeScreen(onTabChange: _changeTab),
       const ExploreScreen(),
-      const MyBookingsScreen(),
+      MyBookingsScreen(
+        initialTab: widget.bookingsTab,
+        highlightBookingId: widget.highlightBookingId,
+      ),
       // const WalletScreen(),
       const CustomerProfileScreen(),
     ];
@@ -68,14 +79,9 @@ class _CustomerMainWrapperState extends State<CustomerMainWrapper> {
 
         floatingActionButton: _selectedIndex == 0
             ? FloatingActionButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const QRScreen(bookingId: '', ownerId: '',)),
-            );
-          },
+          onPressed: () => setState(() => _selectedIndex = 2), // My Bookings tab
           backgroundColor: AppColors.primaryPink,
-          child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white),
+          child: const Icon(Icons.calendar_today_rounded, color: Colors.white),
         )
             : null,
 

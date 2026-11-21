@@ -2,9 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:saloon_app/core/theme/app_colors.dart';
-import 'package:saloon_app/core/services/security_service.dart';
 import 'package:saloon_app/core/services/auth_service.dart';
 import 'package:get/get.dart';
+
+import '../../../core/services/qr_service.dart';
 
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
@@ -48,7 +49,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
     // HapticFeedback.heavyImpact();
 
     // Verify the secure QR
-    final result = await SecurityService.verifySecureQR(scannedData, _ownerId);
+    final result = await QrService.verifyQr(scannedData);
 
     if (!mounted) return;
 

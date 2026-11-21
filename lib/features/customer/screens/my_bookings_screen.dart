@@ -11,15 +11,31 @@ import 'package:saloon_app/features/customer/screens/qr_screen.dart';
 import 'package:saloon_app/features/customer/screens/rate_salon_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
-  const MyBookingsScreen({super.key});
+  final String initialTab; // 'upcoming' | 'completed' | 'cancelled'
+  final String? highlightBookingId;
+
+  const MyBookingsScreen({
+    super.key,
+    this.initialTab = 'upcoming',
+    this.highlightBookingId,
+  });
 
   @override
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
 }
 
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
-  String _selectedTab = 'upcoming';
+  late String _selectedTab = widget.initialTab;
   bool _isNavigating = false;
+  final ScrollController _listController = ScrollController();
+  final GlobalKey _highlightKey = GlobalKey();
+  bool _scrolledToHighlight = false;
+
+  @override
+  void dispose() {
+    _listController.dispose();
+    super.dispose();
+  }
 
   String get _customerId => Get.find<AuthService>().uid ?? '';
 
@@ -89,13 +105,26 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 }
 
                 final bookings = snapshot.data!.docs;
+
+                // After a QR is verified, scroll to that booking once.
+                final highlightIndex =
+                bookings.indexWhere((d) => d.id == widget.highlightBookingId);
+                if (highlightIndex >= 0 && !_scrolledToHighlight) {
+                  _scrolledToHighlight = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(highlightIndex));
+                }
+
                 return ListView.builder(
+                  controller: _listController,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   itemCount: bookings.length,
                   itemBuilder: (context, index) {
                     final booking = bookings[index].data() as Map<String, dynamic>;
                     final bookingId = bookings[index].id;
-                    return _buildBookingCard(booking, bookingId, theme);
+                    return KeyedSubtree(
+                      key: bookingId == widget.highlightBookingId ? _highlightKey : null,
+                      child: _buildBookingCard(booking, bookingId, theme),
+                    );
                   },
                 );
               },
@@ -104,6 +133,25 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _scrollTo(int index) async {
+    if (!_listController.hasClients) return;
+    // Jump close to the item first so it gets built, then fine-tune.
+    const estimatedCardHeight = 240.0;
+    final target = (index * estimatedCardHeight)
+        .clamp(0.0, _listController.position.maxScrollExtent);
+    _listController.jumpTo(target);
+
+    await Future.delayed(const Duration(milliseconds: 50));
+    final ctx = _highlightKey.currentContext;
+    if (ctx != null && ctx.mounted) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 400),
+        alignment: 0.3,
+      );
+    }
   }
 
   Widget _buildTab(String label, String value) {

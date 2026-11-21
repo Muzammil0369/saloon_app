@@ -1,12 +1,15 @@
 // lib/features/customer/screens/qr_screen.dart
+import 'dart:async';
+import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:saloon_app/core/services/qr_service.dart';
 import 'package:saloon_app/core/theme/app_colors.dart';
 import 'package:saloon_app/core/theme/app_text_styles.dart';
 import 'package:saloon_app/core/theme/theme_helper.dart';
-import 'package:saloon_app/core/services/security_service.dart';
-import 'package:saloon_app/core/services/auth_service.dart';
-import 'package:get/get.dart';
+import 'package:saloon_app/features/customer/customer_main_wrapper.dart';
 
 class QRScreen extends StatefulWidget {
   final String bookingId;
@@ -25,51 +28,114 @@ class QRScreen extends StatefulWidget {
 class _QRScreenState extends State<QRScreen> {
   String _qrData = '';
   bool _isLoading = true;
-  int _secondsRemaining = 120;
+  int _secondsRemaining = 0;
+  Timer? _ticker;
+  StreamSubscription<DocumentSnapshot>? _bookingSub;
+  bool _done = false;
 
   @override
   void initState() {
     super.initState();
-    _generateQR();
-    _startExpiryTimer();
+    _listenForVerification();
+    _loadQR();
   }
 
-  Future<void> _generateQR() async {
-    final customerId = Get.find<AuthService>().uid!;
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _bookingSub?.cancel();
+    super.dispose();
+  }
 
-    final secureQR = await SecurityService.generateSecureQRPayload(
-      bookingId: widget.bookingId,
-      customerId: customerId,
-      ownerId: widget.ownerId,
-    );
-
-    setState(() {
-      _qrData = secureQR;
-      _isLoading = false;
+  // When the owner scans and verifies, leave this screen and show the booking.
+  void _listenForVerification() {
+    _bookingSub = FirebaseFirestore.instance
+        .collection('bookings')
+        .doc(widget.bookingId)
+        .snapshots()
+        .listen((snap) {
+      if (snap.data()?['qrVerified'] == true) _onVerified();
     });
   }
 
-  void _startExpiryTimer() {
-    Future.delayed(const Duration(seconds: 1), () {
-      if (!mounted) return;
+  void _onVerified() {
+    if (_done || !mounted) return;
+    _done = true;
+    _ticker?.cancel();
+    _bookingSub?.cancel();
 
-      if (_secondsRemaining > 0) {
+    Get.offAll(() => CustomerMainWrapper(
+      initialIndex: 2, // My Bookings
+      bookingsTab: 'completed',
+      highlightBookingId: widget.bookingId,
+    ));
+    Get.snackbar('Verified', 'Your booking is verified.',
+        snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 2));
+  }
+
+  // 1. Use a QR that is already made and still valid: instant, straight from Firestore.
+  // 2. Otherwise ask the server for a new one.
+  Future<void> _loadQR() async {
+    if (mounted) setState(() => _isLoading = true);
+
+    final cached = await _cachedQR();
+    if (cached != null) {
+      _show(cached.qr, cached.exp);
+      return;
+    }
+
+    final qr = await QrService.generateQr(widget.bookingId);
+    if (!mounted) return;
+    final exp = qr == null ? null : _expOf(qr);
+    if (qr == null || exp == null) {
+      setState(() => _isLoading = false);
+      return;
+    }
+    _show(qr, exp);
+  }
+
+  Future<({String qr, int exp})?> _cachedQR() async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('qr_tokens')
+          .doc(widget.bookingId)
+          .get();
+      final d = snap.data();
+      if (d == null || d['used'] == true || d['qr'] == null || d['exp'] == null) return null;
+      final exp = (d['exp'] as num).toInt();
+      if (exp - DateTime.now().millisecondsSinceEpoch < 60000) return null;
+      return (qr: d['qr'] as String, exp: exp);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _expOf(String qr) {
+    try {
+      final m = jsonDecode(utf8.decode(base64Decode(qr))) as Map<String, dynamic>;
+      return (m['e'] as num).toInt();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _show(String qr, int exp) {
+    if (!mounted) return;
+    _ticker?.cancel();
+    setState(() {
+      _qrData = qr;
+      _isLoading = false;
+      _secondsRemaining = ((exp - DateTime.now().millisecondsSinceEpoch) / 1000).ceil();
+    });
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_secondsRemaining <= 1) {
+        _ticker?.cancel();
+        _loadQR();
+      } else {
         setState(() => _secondsRemaining--);
-        _startExpiryTimer();
-      } else if (mounted) {
-        _secondsRemaining = 120;
-        _generateQR();
-        _startExpiryTimer();
       }
     });
-  }
-
-  void _refreshQR() {
-    setState(() {
-      _isLoading = true;
-      _secondsRemaining = 120;
-    });
-    _generateQR();
   }
 
   @override
@@ -86,7 +152,7 @@ class _QRScreenState extends State<QRScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: _refreshQR,
+            onPressed: _loadQR,
           ),
         ],
       ),
@@ -96,7 +162,6 @@ class _QRScreenState extends State<QRScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Security badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
@@ -109,7 +174,8 @@ class _QRScreenState extends State<QRScreen> {
                   children: [
                     const Icon(Icons.lock, color: Colors.green, size: 16),
                     const SizedBox(width: 8),
-                    Text('encrypted'.tr, style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text('encrypted'.tr,
+                        style: const TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -120,25 +186,23 @@ class _QRScreenState extends State<QRScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),
-              // Expiry timer
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _secondsRemaining < 30 ? Colors.red.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${'expires'.tr} ${_secondsRemaining}s',
-                  style: TextStyle(
-                    color: _secondsRemaining < 30 ? Colors.red : Colors.orange,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+              if (!_isLoading && _secondsRemaining > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: (_secondsRemaining < 30 ? Colors.red : Colors.orange).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${'expires'.tr} ${_secondsRemaining}s',
+                    style: TextStyle(
+                      color: _secondsRemaining < 30 ? Colors.red : Colors.orange,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 30),
-
-              // QR Container with security animation
               _isLoading
                   ? const CircularProgressIndicator(color: AppColors.primaryPink)
                   : Container(
@@ -154,34 +218,21 @@ class _QRScreenState extends State<QRScreen> {
                     ),
                   ],
                 ),
-                child: Column(
-                  children: [
-                    QrImageView(
-                      data: _qrData,
-                      version: QrVersions.auto,
-                      size: 220.0,
-                      foregroundColor: AppColors.darkText,
-                      errorCorrectionLevel: QrErrorCorrectLevel.H,
-                    ),
-                    const SizedBox(height: 12),
-                    // Security indicators
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _securityBadge('aes_256'.tr, Icons.enhanced_encryption),
-                        const SizedBox(width: 12),
-                        _securityBadge('hmac'.tr, Icons.fingerprint),
-                        const SizedBox(width: 12),
-                        _securityBadge('totp'.tr, Icons.timer),
-                      ],
-                    ),
-                  ],
+                child: _qrData.isEmpty
+                    ? const SizedBox(
+                  width: 220,
+                  height: 220,
+                  child: Center(child: Text('Could not load QR. Tap refresh.')),
+                )
+                    : QrImageView(
+                  data: _qrData,
+                  version: QrVersions.auto,
+                  size: 220.0,
+                  foregroundColor: AppColors.darkText,
+                  errorCorrectionLevel: QrErrorCorrectLevel.H,
                 ),
               ),
-
               const SizedBox(height: 30),
-
-              // Warning
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -205,24 +256,6 @@ class _QRScreenState extends State<QRScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _securityBadge(String label, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 10, color: Colors.green),
-          const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 9, color: Colors.green, fontWeight: FontWeight.w600)),
-        ],
       ),
     );
   }
