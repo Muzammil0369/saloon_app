@@ -1,6 +1,6 @@
 // lib/core/services/qr_service.dart
 // Talks to the Supabase qr-generate and qr-verify functions.
-// The app no longer holds any QR signing key.
+// The app holds no QR signing key; the server decides everything.
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
@@ -39,8 +39,7 @@ class QrService {
       if (response.statusCode != 200) return null;
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       return body['qr'] as String?;
-    } catch (e) {
-      print('QR generation failed: $e');
+    } catch (_) {
       return null;
     }
   }
@@ -77,8 +76,7 @@ class QrService {
         bookingId: body['bookingId'] as String?,
         customerId: body['customerId'] as String?,
       );
-    } catch (e) {
-      print('QR verification failed: $e');
+    } catch (_) {
       return VerificationResult(
         success: false,
         message: 'Network error. Try again.',
