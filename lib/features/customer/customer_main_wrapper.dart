@@ -58,7 +58,7 @@ class _CustomerMainWrapperState extends State<CustomerMainWrapper> {
 
     final List<Widget> screens = [
       CustomerHomeScreen(onTabChange: _changeTab),
-      const ExploreScreen(),
+      ExploreScreen(isActive: _selectedIndex == 1),
       MyBookingsScreen(
         initialTab: widget.bookingsTab,
         highlightBookingId: widget.highlightBookingId,

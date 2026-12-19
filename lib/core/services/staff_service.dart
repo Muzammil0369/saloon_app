@@ -92,6 +92,34 @@ class StaffService {
     });
   }
 
+  /// Save break times for one worker. Each break looks like
+  /// {from: '13:00', to: '13:30', days: [1..7]}. Stored on the public
+  /// owners/{uid}.workers entry, next to the worker's other public fields.
+  Future<void> setWorkerBreaks(
+      String uid,
+      String id,
+      List<Map<String, dynamic>> breaks,
+      ) async {
+    await _db.runTransaction((tx) async {
+      final owner = await tx.get(_ownerRef(uid));
+      final pub = _read(owner);
+
+      final pi = pub.indexWhere((w) => w['id'] == id);
+      if (pi < 0) throw StateError('Worker not found');
+      pub[pi] = {...pub[pi], 'breaks': breaks};
+
+      tx.set(_ownerRef(uid), {'workers': pub}, SetOptions(merge: true));
+    });
+  }
+
+  /// Save break times for the owner (Ustad) on owners/{uid}.ownerBreaks.
+  Future<void> setOwnerBreaks(
+      String uid,
+      List<Map<String, dynamic>> breaks,
+      ) {
+    return _ownerRef(uid).set({'ownerBreaks': breaks}, SetOptions(merge: true));
+  }
+
   /// Remove a worker. Returns false (and changes nothing) if they still have
   /// upcoming bookings — the owner must cancel or reassign those first.
   Future<bool> removeWorker(String uid, String id) async {

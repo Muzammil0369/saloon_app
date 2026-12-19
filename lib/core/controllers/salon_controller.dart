@@ -1,12 +1,29 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'language_controller.dart';
 
+/// Replaces NaN/Infinity (not valid JSON) with null, recursively.
+dynamic jsonSafe(dynamic v) {
+  if (v is double && !v.isFinite) return null;
+  if (v is Map) {
+    return v.map((k, val) => MapEntry(k.toString(), jsonSafe(val)));
+  }
+  if (v is List) return v.map(jsonSafe).toList();
+  return v;
+}
+
 class SalonController extends GetxController {
+  // Supabase public storage. Stored image paths are turned into full URLs with this.
+  static const String _supabaseUrl = 'https://rzypfwjhngpwlxfbxtcg.supabase.co';
+  static const String _publicBucket = 'public-media';
+
   var salons = <Map<String, dynamic>>[].obs;
   var recentSalons = <Map<String, dynamic>>[].obs;
   var isLoading = true.obs;
@@ -17,55 +34,170 @@ class SalonController extends GetxController {
   var selectedCategory = 'All'.obs;
   var filteredSalons = <Map<String, dynamic>>[].obs;
 
+  bool _locating = false;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _ownersSub;
+
   @override
   void onInit() {
     super.onInit();
-    _initBackgroundLocation();
-    fetchSalons();
+    _resolveUserPosition();
+    _listenToOwners();
     loadRecentSalons();
 
-    // Listen to changes to update filtered list automatically
     everAll([searchQuery, selectedCategory, salons], (_) => _updateFilteredList());
   }
+
+  @override
+  void onClose() {
+    _ownersSub?.cancel();
+    super.onClose();
+  }
+
+  // ---------- Live data ----------
+
+  /// Listens to the owners collection. Every Firestore change updates
+  /// Home and Explore straight away.
+  void _listenToOwners() {
+    _ownersSub?.cancel();
+    isLoading.value = true;
+
+    _ownersSub = FirebaseFirestore.instance
+        .collection('owners')
+        .snapshots()
+        .listen(
+          (snapshot) {
+        // Filter in Dart: a Firestore `!=` query would drop docs without the field.
+        final list = snapshot.docs
+            .where((doc) => doc.data()['showOnMap'] != false)
+            .map(_salonFromDoc)
+            .toList();
+
+        _sortByDistance(list);
+        salons.value = list;
+        _updateFilteredList();
+        isLoading.value = false;
+      },
+      onError: (e) {
+        debugPrint('SalonController: Firestore error: $e');
+        isLoading.value = false;
+        // Try again shortly if the connection drops.
+        Future.delayed(const Duration(seconds: 5), () {
+          if (!isClosed) _listenToOwners();
+        });
+      },
+    );
+  }
+
+  /// Kept for existing callers. The live listener already keeps data fresh.
+  Future<void> fetchSalons({Position? userPos}) async {
+    if (userPos != null) {
+      updateUserPosition(userPos);
+    } else if (userPosition.value == null) {
+      _resolveUserPosition();
+    }
+    if (_ownersSub == null) _listenToOwners();
+  }
+
+  /// Pull-to-refresh: the list is live, so this refreshes the location.
+  Future<void> refresh() async {
+    await _resolveUserPosition();
+  }
+
+  // ---------- Names & images ----------
+
+  /// Salon name in the current language.
+  String localName(Map<String, dynamic> s) {
+    final isUr = Get.find<LanguageController>().languageCode.value == 'ur';
+    final ur = (s['salonName_ur'] ?? '').toString();
+    if (isUr && ur.isNotEmpty) return ur;
+    return (s['salonName'] ?? 'Unnamed Salon').toString();
+  }
+
+  /// Turns a stored value into a loadable URL:
+  /// - full http(s) URL -> used as is
+  /// - data:image base64 -> used as is
+  /// - storage path (e.g. "uid/avatar/1.jpg") -> Supabase public URL
+  static String? resolveImageUrl(dynamic value) {
+    if (value is! String) return null;
+    final v = value.trim();
+    if (v.isEmpty) return null;
+    if (v.startsWith('http://') ||
+        v.startsWith('https://') ||
+        v.startsWith('data:image')) {
+      return v;
+    }
+    final path = v.startsWith('/') ? v.substring(1) : v;
+    return '$_supabaseUrl/storage/v1/object/public/$_publicBucket/${Uri.encodeFull(path)}';
+  }
+
+  // ---------- Search / filter / sort ----------
 
   void _updateFilteredList() {
     final langCode = Get.find<LanguageController>().languageCode;
     filteredSalons.value = salons.where((salon) {
-      final String nameToSearch = langCode.value == 'ur' 
-          ? (salon['salonName_ur'] ?? salon['salonName'] ?? '') 
-          : (salon['salonName'] ?? '');
-          
-      final matchesSearch = nameToSearch.toString().toLowerCase().contains(searchQuery.value.toLowerCase());
-      final List<String> salonCategories = (salon['categories'] as List<String>?) ?? [];
-      final matchesCategory = selectedCategory.value == 'All' || salonCategories.contains(selectedCategory.value);
+      final String nameToSearch = langCode.value == 'ur'
+          ? (salon['salonName_ur'] ?? salon['salonName'] ?? '').toString()
+          : (salon['salonName'] ?? '').toString();
+
+      final matchesSearch = nameToSearch
+          .toLowerCase()
+          .contains(searchQuery.value.toLowerCase());
+      final List<String> salonCategories =
+          (salon['categories'] as List?)?.cast<String>() ?? const <String>[];
+      final matchesCategory = selectedCategory.value == 'All' ||
+          salonCategories.contains(selectedCategory.value);
       return matchesSearch && matchesCategory;
     }).toList();
   }
 
   void sortSalons(String criteria) {
     if (criteria == 'Nearest') {
-      salons.sort((a, b) => (a['distanceValue'] as double).compareTo(b['distanceValue'] as double));
+      _sortByDistance(salons);
     } else if (criteria == 'Price (Low-High)') {
-      salons.sort((a, b) => (int.tryParse(a['price'].toString()) ?? 0).compareTo(int.tryParse(b['price'].toString()) ?? 0));
+      salons.sort((a, b) => _priceOf(a).compareTo(_priceOf(b)));
     } else if (criteria == 'Price (High-Low)') {
-      salons.sort((a, b) => (int.tryParse(b['price'].toString()) ?? 0).compareTo(int.tryParse(a['price'].toString()) ?? 0));
+      salons.sort((a, b) => _priceOf(b).compareTo(_priceOf(a)));
     }
     _updateFilteredList();
   }
 
-  // Fetch location in background to update distances reactively
-  Future<void> _initBackgroundLocation() async {
+  int _priceOf(Map<String, dynamic> s) => int.tryParse('${s['price']}') ?? 0;
+
+  void _sortByDistance(List<Map<String, dynamic>> list) {
+    list.sort((a, b) => ((a['distanceValue'] as num?) ?? 999)
+        .compareTo((b['distanceValue'] as num?) ?? 999));
+  }
+
+  // ---------- Location & distance ----------
+
+  /// Gets the user's position without blocking the salon list.
+  Future<void> _resolveUserPosition() async {
+    if (_locating) return;
+    _locating = true;
     try {
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
-        final pos = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.medium,
-          timeLimit: const Duration(seconds: 5),
-        );
-        updateUserPosition(pos);
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
       }
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
+        return;
+      }
+
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) updateUserPosition(last);
+
+      final fresh = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.medium,
+        timeLimit: const Duration(seconds: 15),
+      );
+      updateUserPosition(fresh);
     } catch (e) {
-       print("SalonController: Background location error: $e");
+      debugPrint('SalonController: location error: $e');
+    } finally {
+      _locating = false;
     }
   }
 
@@ -77,30 +209,36 @@ class SalonController extends GetxController {
   void _recalculateAllDistances() {
     if (userPosition.value == null) return;
 
-    // 1. Recalculate main salons list
-    final List<Map<String, dynamic>> updatedSalons = salons.map((s) => _calculateSingleDistance(s)).toList();
-    salons.value = updatedSalons;
+    final updated = salons.map(_calculateSingleDistance).toList();
+    _sortByDistance(updated);
+    salons.value = updated;
 
-    // 2. Recalculate recent salons list
-    final List<Map<String, dynamic>> updatedRecents = recentSalons.map((s) => _calculateSingleDistance(s)).toList();
-    recentSalons.value = updatedRecents;
+    recentSalons.value = recentSalons.map(_calculateSingleDistance).toList();
+    _updateFilteredList();
   }
 
   Map<String, dynamic> _calculateSingleDistance(Map<String, dynamic> salon) {
-    if (userPosition.value == null || salon['lat'] == null || salon['lng'] == null) return salon;
-    
+    final pos = userPosition.value;
+    final lat = salon['lat'];
+    final lng = salon['lng'];
+    if (pos == null || lat is! num || lng is! num) return salon;
+
     final double distInMeters = Geolocator.distanceBetween(
-      userPosition.value!.latitude, userPosition.value!.longitude,
-      salon['lat'], salon['lng'],
+      pos.latitude,
+      pos.longitude,
+      lat.toDouble(),
+      lng.toDouble(),
     );
-    final double distKm = distInMeters / 1000;
-    String distanceText;
-    
-    if (distKm > 1000) {
-      distanceText = '${(distKm / 1000).toStringAsFixed(1)}k km';
-    } else {
-      distanceText = '${distKm.toStringAsFixed(1)} km';
+
+    // Never store Infinity or NaN: they can't be saved as JSON and break sorting.
+    if (!distInMeters.isFinite) {
+      return {...salon, 'distance': 'N/A', 'distanceValue': 999.0};
     }
+
+    final double distKm = distInMeters / 1000;
+    final String distanceText = distKm > 1000
+        ? '${(distKm / 1000).toStringAsFixed(1)}k km'
+        : '${distKm.toStringAsFixed(1)} km';
 
     return {
       ...salon,
@@ -109,109 +247,92 @@ class SalonController extends GetxController {
     };
   }
 
-  Future<void> fetchSalons({Position? userPos}) async {
-    isLoading.value = true;
-    if (userPos != null) userPosition.value = userPos;
-    
-    try {
-      if (userPosition.value == null) {
-        try {
-          userPosition.value = await Geolocator.getCurrentPosition(
-            desiredAccuracy: LocationAccuracy.medium,
-            timeLimit: const Duration(seconds: 5),
-          );
-        } catch (e) {
-          print("SalonController: Fetch location error: $e");
-        }
-      }
+  // ---------- Firestore -> salon map ----------
 
-      final snapshot = await FirebaseFirestore.instance
-          .collection('owners')
-          .where('showOnMap', isNotEqualTo: false)
-          .get();
-      
-      print("SalonController: Found ${snapshot.docs.length} salons");
-      
-      salons.value = snapshot.docs.map((doc) {
-        final data = doc.data();
-        final GeoPoint? location = data['location'];
-        final List<dynamic> services = data['services'] ?? [];
-        
-        // Calculate min price dynamically
-        int minPrice = 0;
-        if (services.isNotEmpty) {
-          minPrice = services
-              .map((s) => int.tryParse(s['price'].toString()) ?? 0)
-              .reduce((a, b) => a < b ? a : b);
-        }
+  Map<String, dynamic> _salonFromDoc(
+      QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    final GeoPoint? location = data['location'] as GeoPoint?;
+    final services = ((data['services'] as List?) ?? const [])
+        .whereType<Map>()
+        .toList();
+    final photos = data['salonPhotos'] as List?;
 
-        // Get categories (assuming each service has a 'name' that acts as category, or an explicit category field)
-        // For now, mapping all service names to a set of categories
-        final List<String> categories = services.map((s) => s['name'].toString()).toList();
-        
-        Map<String, dynamic> salon = {
-          'ownerId': doc.id,
-          'salonName': data['salonName'] ?? 'Unnamed Salon',
-          'salonName_ur': data['salonName_ur'] ?? '',
-          'name': data['salonName'] ?? 'Unnamed Salon',
-          'rating': data['rating']?.toDouble() ?? 4.5,
-          'status': data['isOpenNow'] == true ? 'Open' : 'Closed',
-          'acceptWalkIns': data['acceptWalkIns'] ?? true,
-          'price': minPrice.toString(), 
-          'categories': categories, // Store as a list
-          'lat': location?.latitude ?? 0.0,
-          'lng': location?.longitude ?? 0.0,
-          'address': data['address'] ?? '',
-          'imageUrl': data['logo'] ??
-              data['thumbnail'] ??
-              data['profileImage'] ??
-              (data['salonPhotos'] != null && (data['salonPhotos'] as List).isNotEmpty
-                  ? (data['salonPhotos'] as List).first
-                  : null),
-          'logo': data['logo'],
-          'thumbnail': data['thumbnail'],
-          'distance': 'N/A',
-          'distanceValue': 999.0,
-        };
-
-        return _calculateSingleDistance(salon);
-      }).toList();
-
-      // Sort by rank (simplified logic for now)
-      salons.sort((a, b) => (a['distanceValue'] as double).compareTo(b['distanceValue'] as double));
-      
-      _updateFilteredList(); // ADDED THIS
-      
-    } catch (e) {
-      print("SalonController: Firestore error: $e");
-    } finally {
-      isLoading.value = false;
+    int minPrice = 0;
+    if (services.isNotEmpty) {
+      minPrice = services
+          .map((s) => int.tryParse('${s['price'] ?? ''}') ?? 0)
+          .reduce((a, b) => a < b ? a : b);
     }
+
+    final List<String> categories =
+    services.map((s) => '${s['name'] ?? ''}').toList();
+
+    // First image that exists: logo, thumbnail, profile image, first photo.
+    final String? imageUrl = resolveImageUrl(data['logo']) ??
+        resolveImageUrl(data['thumbnail']) ??
+        resolveImageUrl(data['profileImage']) ??
+        (photos != null && photos.isNotEmpty
+            ? resolveImageUrl(photos.first)
+            : null);
+
+    final salon = <String, dynamic>{
+      'ownerId': doc.id,
+      'salonName': data['salonName'] ?? 'Unnamed Salon',
+      'salonName_ur': data['salonName_ur'] ?? '',
+      'name': data['salonName'] ?? 'Unnamed Salon',
+      'rating': (data['rating'] as num?)?.toDouble() ?? 4.5,
+      'status': data['isOpenNow'] == true ? 'Open' : 'Closed',
+      'acceptWalkIns': data['acceptWalkIns'] ?? true,
+      'price': minPrice.toString(),
+      'priceValue': minPrice.toDouble(),
+      'categories': categories,
+      'services': categories.map((n) => n.toLowerCase()).toList(),
+      // Null when the salon has no location, so no fake distance.
+      'lat': location?.latitude,
+      'lng': location?.longitude,
+      'address': data['address'] ?? '',
+      'imageUrl': imageUrl,
+      'logo': resolveImageUrl(data['logo']),
+      'thumbnail': resolveImageUrl(data['thumbnail']),
+      'reviewCount': data['reviewCount'] ?? 0,
+      'showOnMap': data['showOnMap'] ?? false,
+      'category': data['category'] ?? 'Haircut',
+      'distance': 'N/A',
+      'distanceValue': 999.0,
+    };
+
+    return _calculateSingleDistance(salon);
   }
 
+  // ---------- Recent salons ----------
+
   Future<void> loadRecentSalons() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String? recentJson = prefs.getString('recent_salons');
-    if (recentJson != null) {
-      final List<dynamic> list = jsonDecode(recentJson);
-      recentSalons.value = list.map((e) => Map<String, dynamic>.from(e)).toList();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? recentJson = prefs.getString('recent_salons');
+      if (recentJson != null) {
+        final List<dynamic> list = jsonDecode(recentJson);
+        recentSalons.value =
+            list.map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (e) {
+      debugPrint('SalonController: recent load error: $e');
     }
   }
 
   Future<void> addToRecent(Map<String, dynamic> salon) async {
     final prefs = await SharedPreferences.getInstance();
-    
-    // Remove if already exists (to move to top)
+
     recentSalons.removeWhere((s) => s['ownerId'] == salon['ownerId']);
-    
-    // Add to top
     recentSalons.insert(0, salon);
-    
-    // Limit to 5
     if (recentSalons.length > 5) {
       recentSalons.removeLast();
     }
-    
-    await prefs.setString('recent_salons', jsonEncode(recentSalons));
+
+    await prefs.setString(
+      'recent_salons',
+      jsonEncode(jsonSafe(recentSalons.toList())),
+    );
   }
 }

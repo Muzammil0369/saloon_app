@@ -1,21 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'slot_availability.dart';
 
 class SlotTakenException implements Exception {
   @override
   String toString() => 'slot_taken';
 }
 
-/// Prevents two customers from booking the same staff member / time at the
-/// same moment.
+/// Prevents two customers from booking the same staff member at the same time.
 ///
-/// Every 30-minute slot a booking occupies gets a "lock" document whose id is
-/// deterministic: `{ownerId}_{yyyyMMdd}_{staffId}_{minuteOfDay}`. The booking
-/// and its locks are written in ONE Firestore transaction. If two people try
-/// at the same time, Firestore lets only one transaction commit; the other
-/// retries, sees the lock and throws [SlotTakenException].
+/// Every [kSlotStepMinutes] slot a booking occupies gets a lock document with
+/// a deterministic id: `{ownerId}_{yyyyMMdd}_{staffId}_{minuteOfDay}`.
+/// The booking and its locks are written in ONE transaction, so only one of
+/// two simultaneous bookings can commit.
 ///
-/// A lock whose booking was cancelled is treated as free (and overwritten),
-/// so no cleanup code is needed anywhere else.
+/// A lock whose booking was cancelled is treated as free and overwritten.
 class BookingLockService {
   static const Set<String> _freeingStatuses = {'cancelled', 'rejected'};
 
@@ -26,9 +24,8 @@ class BookingLockService {
     return '${ownerId}_${d}_${staffId}_${minuteOfDay % (24 * 60)}';
   }
 
-  /// [startMinute] = start of the first slot (minutes since midnight, may
-  /// exceed 1440 for after-midnight slots); [slotCount] = number of 30-minute
-  /// slots the services need.
+  /// [startMinute] = start of the first slot (minutes since midnight).
+  /// [slotCount] = number of 15-minute slots the services need.
   static Future<void> createBookingWithLocks({
     required DocumentReference<Map<String, dynamic>> bookingRef,
     required Map<String, dynamic> bookingData,
@@ -43,7 +40,7 @@ class BookingLockService {
       for (int k = 0; k < slotCount; k++)
         db
             .collection('slot_locks')
-            .doc(lockId(ownerId, day, staffId, startMinute + 30 * k)),
+            .doc(lockId(ownerId, day, staffId, startMinute + kSlotStepMinutes * k)),
     ];
 
     await db.runTransaction((tx) async {
@@ -63,17 +60,17 @@ class BookingLockService {
         final status = other.data()?['status'] as String?;
         final stillActive = other.exists && !_freeingStatuses.contains(status);
         if (stillActive) throw SlotTakenException();
-        // otherwise: stale lock from a cancelled booking -> reuse it
       }
 
       // ---- then writes ----
       tx.set(bookingRef, bookingData);
       for (int k = 0; k < lockRefs.length; k++) {
+        final minute = startMinute + kSlotStepMinutes * k;
         tx.set(lockRefs[k], {
           'ownerId': ownerId,
           'staffId': staffId,
           'bookingId': bookingRef.id,
-          'minuteOfDay': (startMinute + 30 * k) % (24 * 60),
+          'minuteOfDay': minute % (24 * 60),
           'date': Timestamp.fromDate(DateTime(day.year, day.month, day.day)),
           'createdAt': FieldValue.serverTimestamp(),
         });

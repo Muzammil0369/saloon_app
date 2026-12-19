@@ -17,7 +17,7 @@ import 'core/controllers/booking_controller.dart';
 import 'core/controllers/language_controller.dart';
 import 'core/localization/app_translations.dart';
 import 'features/admin/admin_main_wrapper.dart';
-import 'features/admin/controllers/admin_controller.dart'; // ✅ ADD THIS
+import 'features/admin/controllers/admin_controller.dart';
 import 'features/admin/screens/admin_dashboard_screen.dart';
 import 'features/admin/screens/admin_login_screen.dart';
 import 'features/admin/screens/salon_verification_screen.dart';
@@ -38,17 +38,24 @@ import 'features/owner/screens/owner_gallery_management_screen.dart';
 import 'features/owner/screens/owner_services_management_screen.dart';
 import 'features/owner/screens/owner_staff_screen.dart';
 import 'firebase_options.dart';
+import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
+  final mapsImpl = GoogleMapsFlutterPlatform.instance;
+  if (mapsImpl is GoogleMapsFlutterAndroid) {
+    mapsImpl.useAndroidViewSurface = true;
+  }
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
   } catch (e) {
-    debugPrint('Firebase Initialization Error: $e');
+    if (!e.toString().contains('duplicate-app')) {
+      debugPrint('Firebase Initialization Error: $e');
+    }
   }
 
   Get.put(ThemeController());
@@ -67,8 +74,6 @@ void main() async {
   Get.put(WalletController());
   Get.put(PaymentController());
   Get.put(BookingController());
-
-  // ✅ CRITICAL FIX: Initialize AdminController
   Get.put(AdminController(), permanent: true);
 
   runApp(const MyApp());
