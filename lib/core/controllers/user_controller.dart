@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:saloon_app/core/services/database_service.dart';
@@ -44,7 +45,7 @@ class UserController extends GetxController {
           userNameUr.value = 'User';
         }
       } catch (e) {
-        print('Error fetching profile: $e');
+        debugPrint('Error fetching profile: $e');
         userName.value = 'User';
         userNameUr.value = 'User';
       }

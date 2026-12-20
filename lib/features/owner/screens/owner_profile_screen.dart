@@ -1,4 +1,5 @@
 import 'package:saloon_app/shared/widgets/reauth_dialog.dart';
+import 'package:saloon_app/core/theme/theme_picker.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -400,142 +401,41 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    _sectionHeader('business_mgmt'.tr, theme),
-                    _profileTile(
-                      Icons.edit_note_rounded,
-                      'edit_business_info'.tr,
-                      'name_address_details'.tr,
-                      theme,
-                          () => _editBusinessInfo(data),
-                    ),
-                    _menuTile(
-                        Icons.content_cut_rounded,
-                        'service_menu'.tr,
-                        'manage_services_prices'.tr,
-                        Colors.pinkAccent,
-                        theme,() {
-                      Get.to(() => const OwnerServicesManagementScreen());
-                    }),
-                    _menuTile(
-                        Icons.image_outlined,
-                        'salon_gallery'.tr,
-                        'upload_salon_photos'.tr,
-                        Colors.blue,
-                        theme, () {
-                      Get.to(() => const OwnerGalleryManagementScreen());
-                    }),
-                    _menuTile(
-                        Icons.people_rounded,
-                        'my_team'.tr,
-                        'ustad_shagird_details'.tr,
-                        Colors.red,
-                        theme, () {
-                      Get.to(() => const OwnerStaffScreen());
-                    }),
-                    _menuTile(
-                        Icons.campaign_rounded,
-                        'ads_offers'.tr,
-                        'create_promote_offer'.tr,
-                        Colors.purple,
-                        theme, () {
-                      Get.to(()=> const OwnerAdScreen());
-                    }
-                    ),
-                    _menuTile(
-                        Icons.qr_code_2_rounded,
-                        'payment_qr'.tr,
-                        'payment_qr_subtitle'.tr,
-                        Colors.teal,
-                        theme, () {
-                      Get.to(()=> const OwnerPaymentQrScreen());
-                    }
-                    ),
-                    _menuTile(
-                        Icons.schedule_rounded,
-                        'business_hours'.tr,
-                        'business_hours_subtitle'.tr,
-                        Colors.indigo,
-                        theme, () {
-                      Get.to(()=> const OwnerBusinessHoursScreen());
-                    }
-                    ),
-                    _menuTile(
-                        Icons.star_rounded,
-                        'reviews_ratings'.tr,
-                        'see_customer_feedback'.tr,
-                        Colors.yellow,
-                        theme, () {
-                      Get.to(() => OwnerReviewsScreen(ownerId: ownerId));
-                    }),
-                    _menuTile(Icons.help_rounded, 'help'.tr, 'help_subtitle'.tr, Colors.orange, theme, () {
-                      Get.to(() => const OwnerHelpSupportScreen());
-                    }),
-                    const SizedBox(height: 24),
-                    _sectionHeader('settings'.tr, theme),
-                    Obx(
-                          () => _buildToggleTile(
-                        Icons.dark_mode_outlined,
-                        'dark_mode'.tr,
-                        Get.find<ThemeController>().isDarkMode.value,
-                            (val) => Get.find<ThemeController>().toggleTheme(val),
-                        theme,
-                      ),
-                    ),
-                    _buildToggleTile(
-                      Icons.store_rounded,
-                      'open_salon'.tr,
-                      data['isOpenNow'] ?? false,
-                          (val) async {
-                        await FirebaseFirestore.instance
-                            .collection('owners')
-                            .doc(ownerId)
-                            .update({'isOpenNow': val});
-                      },
-                      theme,
-                    ),
-                    _buildToggleTile(
-                      Icons.map_rounded,
-                      'show_on_map'.tr,
-                      data['showOnMap'] ?? true,
-                          (val) async {
-                        await FirebaseFirestore.instance
-                            .collection('owners')
-                            .doc(ownerId)
-                            .update({'showOnMap': val});
-                      },
-                      theme,
-                    ),
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider()),
-                    // ✅ FIXED: Obx with inline widget
-                    Obx(() => Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: theme.cardColor,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [theme.softShadow],
-                      ),
-                      child: Row(
+                    _sectionHeader('Business', theme),
+                    _sectionCard(theme, _withDividers([
+                      _rowTile(Icons.edit_note_rounded, AppColors.primaryPink, 'edit_business_info'.tr, 'name_address_details'.tr, theme, () => _editBusinessInfo(data)),
+                      _rowTile(Icons.content_cut_rounded, Colors.pinkAccent, 'service_menu'.tr, 'manage_services_prices'.tr, theme, () => Get.to(() => const OwnerServicesManagementScreen())),
+                      _rowTile(Icons.image_outlined, Colors.blue, 'salon_gallery'.tr, 'upload_salon_photos'.tr, theme, () => Get.to(() => const OwnerGalleryManagementScreen())),
+                      _rowTile(Icons.people_rounded, Colors.red, 'my_team'.tr, 'ustad_shagird_details'.tr, theme, () => Get.to(() => const OwnerStaffScreen())),
+                      _rowTile(Icons.schedule_rounded, Colors.indigo, 'business_hours'.tr, 'business_hours_subtitle'.tr, theme, () => Get.to(() => const OwnerBusinessHoursScreen())),
+                      _rowTile(Icons.qr_code_2_rounded, Colors.teal, 'payment_qr'.tr, 'payment_qr_subtitle'.tr, theme, () => Get.to(() => const OwnerPaymentQrScreen())),
+                      _rowTile(Icons.campaign_rounded, Colors.purple, 'ads_offers'.tr, 'create_promote_offer'.tr, theme, () => Get.to(() => const OwnerAdScreen())),
+                      _rowTile(Icons.star_rounded, Colors.amber, 'reviews_ratings'.tr, 'see_customer_feedback'.tr, theme, () => Get.to(() => OwnerReviewsScreen(ownerId: ownerId))),
+                    ])),
+
+                    _sectionHeader('Salon status', theme),
+                    _sectionCard(theme, _withDividers([
+                      _switchRow(Icons.store_rounded, 'open_salon'.tr, data['isOpenNow'] ?? false, (val) async {
+                        await FirebaseFirestore.instance.collection('owners').doc(ownerId).update({'isOpenNow': val});
+                      }, theme),
+                      _switchRow(Icons.map_rounded, 'show_on_map'.tr, data['showOnMap'] ?? true, (val) async {
+                        await FirebaseFirestore.instance.collection('owners').doc(ownerId).update({'showOnMap': val});
+                      }, theme),
+                    ])),
+
+                    _sectionHeader('Preferences', theme),
+                    _sectionCard(theme, _withDividers([
+                      Obx(() => Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: theme.lightPinkColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child:  Icon(Icons.language, color: AppColors.primaryPink, size: 20),
+                            decoration: BoxDecoration(color: theme.lightPinkColor, borderRadius: BorderRadius.circular(12)),
+                            child: const Icon(Icons.language, color: AppColors.primaryPink, size: 20),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: Text(
-                              'language'.tr,
-                              style: AppTextStyles.bodyLarge.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.textColor,
-                              ),
-                            ),
+                            child: Text('language'.tr, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold, color: theme.textColor)),
                           ),
-                          // Language Toggle Buttons
                           Container(
                             decoration: BoxDecoration(
                               color: theme.lightPinkColor,
@@ -551,87 +451,23 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
                             ),
                           ),
                         ],
-                      ),
-                    )),
-                    const SizedBox(height: 24),
-                    Container(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.cardColor,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [theme.softShadow],
-                        border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                      ),
-                      child: ListTile(
-                        onTap: _deleteAccount,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.red.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.delete_forever,
-                            size: 20,
-                            color: Colors.red,
-                          ),
-                        ),
-                        title: Text(
-                          'delete_account'.tr,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.red,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'delete_account_desc'.tr,
-                          style: AppTextStyles.label.copyWith(
-                            color: theme.mutedTextColor,
-                          ),
-                        ),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: theme.mutedTextColor,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: GestureDetector(
-                        onTap: () {
-                          Get.find<AuthService>().logout();
-                          Get.offAllNamed('/auth-gate');
-                        },
-                        child: Container(
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: theme.cardColor,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: Colors.redAccent.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              'logout_business'.tr,
-                              style: AppTextStyles.buttonText.copyWith(
-                                color: Colors.redAccent,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                      )),
+                      Obx(() => _rowTile(Icons.palette_rounded, Colors.purple, 'Theme', _themeLabel(Get.find<ThemeController>().choice.value), theme, () => showThemePicker())),
+                    ])),
+
+                    _sectionHeader('Support', theme),
+                    _sectionCard(theme, [
+                      _rowTile(Icons.help_rounded, Colors.orange, 'help'.tr, 'help_subtitle'.tr, theme, () => Get.to(() => const OwnerHelpSupportScreen())),
+                    ]),
+
+                    _sectionHeader('Manage account', theme),
+                    _sectionCard(theme, _withDividers([
+                      _rowTile(Icons.delete_forever, Colors.red, 'delete_account'.tr, 'delete_account_desc'.tr, theme, _deleteAccount),
+                      _rowTile(Icons.logout_rounded, Colors.redAccent, 'logout_business'.tr, null, theme, () {
+                        Get.find<AuthService>().logout();
+                        Get.offAllNamed('/auth-gate');
+                      }),
+                    ])),
                     const SizedBox(height: 40),
                   ],
                 ),
@@ -641,6 +477,55 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
         },
       ),
     );
+  }
+
+  Widget _sectionCard(ThemeHelper theme, List<Widget> children) => Container(
+    margin: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    decoration: BoxDecoration(
+      color: theme.cardColor,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [theme.softShadow],
+    ),
+    child: Column(children: children),
+  );
+
+  Widget _rowTile(IconData icon, Color color, String title, String? subtitle, ThemeHelper theme, VoidCallback onTap) => ListTile(
+    onTap: onTap,
+    contentPadding: EdgeInsets.zero,
+    leading: Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+      child: Icon(icon, size: 20, color: color),
+    ),
+    title: Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold, color: theme.textColor)),
+    subtitle: subtitle == null ? null : Text(subtitle, style: AppTextStyles.label.copyWith(color: theme.mutedTextColor)),
+    trailing: Icon(Icons.chevron_right_rounded, color: theme.mutedTextColor),
+  );
+
+  Widget _switchRow(IconData icon, String title, bool value, Function(bool) onChanged, ThemeHelper theme) => Row(
+    children: [
+      Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: theme.lightPinkColor, borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: AppColors.primaryPink, size: 20),
+      ),
+      const SizedBox(width: 16),
+      Expanded(
+        child: Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold, color: theme.textColor)),
+      ),
+      Switch(value: value, onChanged: onChanged, activeColor: AppColors.primaryPink),
+    ],
+  );
+
+  List<Widget> _withDividers(List<Widget> items) {
+    final out = <Widget>[];
+    for (var i = 0; i < items.length; i++) {
+      if (i > 0) out.add(const Divider(height: 1, indent: 56));
+      out.add(SizedBox(height: 64, child: items[i]));
+    }
+    return out;
   }
 
   Widget _sectionHeader(String title, ThemeHelper theme) {
@@ -836,5 +721,19 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
         ),
       ),
     );
+  }
+}
+String _themeLabel(AppThemeChoice c) {
+  switch (c) {
+    case AppThemeChoice.system:
+      return 'System default';
+    case AppThemeChoice.light:
+      return 'Light';
+    case AppThemeChoice.dark:
+      return 'Dark';
+    case AppThemeChoice.blush:
+      return 'Blush';
+    case AppThemeChoice.midnight:
+      return 'Midnight';
   }
 }

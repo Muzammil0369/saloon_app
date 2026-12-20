@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 
@@ -47,7 +48,7 @@ class BookingController extends GetxController {
         final data = ownerDoc.data() as Map<String, dynamic>;
         final List<dynamic> fetchedServices = data['services'] ?? [];
 
-        print('Loading embedded services for owner $ownerId: ${fetchedServices.length} services found');
+        debugPrint('Loading embedded services for owner $ownerId: ${fetchedServices.length} services found');
 
         services.value = fetchedServices.map((s) {
           if (s is Map<String, dynamic>) {
@@ -75,7 +76,7 @@ class BookingController extends GetxController {
         services.value = [];
       }
     } catch (e) {
-      print('Error loading services: $e');
+      debugPrint('Error loading services: $e');
       services.value = [];
     } finally {
       isLoading.value = false;
@@ -123,14 +124,11 @@ class BookingController extends GetxController {
     
     // Use .value to get the value from RxDouble
     final discount = discountRate.value;
-    print('DEBUG: totalPrice getter called. Subtotal: $subtotal, Discount: $discount%');
     
     if (discount > 0) {
       final total = subtotal * (1 - (discount / 100));
-      print('DEBUG: Final total: $total');
       return total;
     }
-    print('DEBUG: Final total: $subtotal');
     return subtotal;
   }
 

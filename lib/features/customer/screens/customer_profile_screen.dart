@@ -1,6 +1,7 @@
 // lib/features/customer/screens/customer_profile_screen.dart
 import 'package:saloon_app/core/services/media_upload_service.dart';
 import 'package:saloon_app/shared/widgets/reauth_dialog.dart';
+import 'package:saloon_app/core/theme/theme_picker.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -35,13 +36,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   final userController = Get.find<UserController>();
   final ImagePicker _picker = ImagePicker();
   bool _notificationsOn = true;
-  bool _darkModeOn = false;
   bool _isUploading = false;
 
   @override
   void initState() {
     super.initState();
-    _darkModeOn = Get.find<ThemeController>().isDarkMode.value;
     // Refresh profile when screen loads
     WidgetsBinding.instance.addPostFrameCallback((_) {
       userController.refreshProfile();
@@ -295,7 +294,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         final bytes = base64Decode(imageUrl.split(',').last);
         return MemoryImage(bytes);
       } catch (e) {
-        print('Failed to decode base64 image: $e');
+        debugPrint('Failed to decode base64 image: $e');
         return null;
       }
     }
@@ -305,7 +304,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       try {
         return FileImage(File(imageUrl));
       } catch (e) {
-        print('Failed to load local image: $e');
+        debugPrint('Failed to load local image: $e');
         return null;
       }
     }
@@ -441,156 +440,63 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Settings Container
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [theme.softShadow],
+                _sectionHeader('Account', theme),
+                _sectionCard(theme, _withDividers([
+                  _rowTile(Icons.favorite_rounded, Colors.pinkAccent, 'favourite_salons'.tr, 'favourite_salons_subtitle'.tr, theme, () => Get.to(() => const FavouriteSalonsScreen())),
+                  _rowTile(Icons.location_on_rounded, Colors.blue, 'saved_addresses'.tr, 'saved_addresses_subtitle'.tr, theme, () => Get.to(() => const SavedAddressesScreen())),
+                  Obx(() => _rowTile(Icons.radar_rounded, AppColors.primaryPink, 'search_radius'.tr, '${'within'.tr} ${SearchRadiusController.instance.km.value} km', theme, () => showRadiusSheet(context))),
+                ])),
+
+                _sectionHeader('Preferences', theme),
+                _sectionCard(theme, _withDividers([
+                  _buildToggle(
+                    icon: Icons.notifications_rounded,
+                    iconColor: AppColors.primaryPink,
+                    title: 'notifications'.tr,
+                    value: _notificationsOn,
+                    onToggle: () => setState(() => _notificationsOn = !_notificationsOn),
+                    theme: theme,
                   ),
-                  child: Column(
+                  Obx(() => Row(
                     children: [
-                      _buildToggle(
-                        icon: Icons.notifications_rounded,
-                        iconColor: AppColors.primaryPink,
-                        title: 'notifications'.tr,
-                        value: _notificationsOn,
-                        onToggle: () => setState(() => _notificationsOn = !_notificationsOn),
-                        theme: theme,
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: theme.lightPinkColor, borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.language, color: AppColors.primaryPink, size: 20),
                       ),
-                      const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider()),
-                      _buildToggle(
-                        icon: Icons.dark_mode_rounded,
-                        iconColor: Colors.purple,
-                        title: 'dark_mode'.tr,
-                        value: _darkModeOn,
-                        onToggle: () {
-                          setState(() => _darkModeOn = !_darkModeOn);
-                          Get.find<ThemeController>().toggleTheme(_darkModeOn);
-                        },
-                        theme: theme,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text('language'.tr, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold, color: theme.textColor)),
                       ),
-                      const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider()),
-                      // ✅ Language Switch - Inline Obx
-                      // ✅ Language Switch - Matching App Theme
-                      Obx(() => Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: theme.lightPinkColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.language, color: AppColors.primaryPink, size: 20),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              'language'.tr,
-                              style: AppTextStyles.bodyLarge.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.textColor,
-                              ),
-                            ),
-                          ),
-                          // Language Toggle Buttons
-                          Container(
-                            decoration: BoxDecoration(
-                              color: theme.lightPinkColor,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: theme.borderColor),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _langButton('en', 'english'.tr, languageController.languageCode.value == 'en'),
-                                _langButton('ur', 'urdu'.tr, languageController.languageCode.value == 'ur'),
-                              ],
-                            ),
-                          ),
-                        ],
-                      )),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: theme.lightPinkColor,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: theme.borderColor),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _langButton('en', 'english'.tr, languageController.languageCode.value == 'en'),
+                            _langButton('ur', 'urdu'.tr, languageController.languageCode.value == 'ur'),
+                          ],
+                        ),
+                      ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 24),
+                  )),
+                  Obx(() => _rowTile(Icons.palette_rounded, Colors.purple, 'Theme', _themeLabel(Get.find<ThemeController>().choice.value), theme, () => showThemePicker())),
+                ])),
 
-                // Menu Items
-                _menuTile(Icons.favorite_rounded, 'favourite_salons'.tr, 'favourite_salons_subtitle'.tr, Colors.pinkAccent, theme, () {
-                  Get.to(() => const FavouriteSalonsScreen());
-                }),
-                // _menuTile(Icons.account_balance_wallet_rounded, 'wallet'.tr, 'wallet_subtitle'.tr, AppColors.success, theme, () {
-                //   Get.to(() => const PaymentScreen(bookingData: {}));
-                // }),
-                _menuTile(Icons.location_on_rounded, 'saved_addresses'.tr, 'saved_addresses_subtitle'.tr, Colors.blue, theme, () {
-                  Get.to(() => const SavedAddressesScreen());
-                }),
-                Obx(() => _menuTile(
-                  Icons.radar_rounded,
-                  'search_radius'.tr,
-                  '${'within'.tr} ${SearchRadiusController.instance.km.value} km',
-                  AppColors.primaryPink,
-                  theme,
-                      () => showRadiusSheet(context),
-                )),
-                _menuTile(Icons.help_rounded, 'help'.tr, 'help_subtitle'.tr, Colors.orange, theme, () {
-                  Get.to(() => const HelpSupportScreen());
-                }),
+                _sectionHeader('Support', theme),
+                _sectionCard(theme, [
+                  _rowTile(Icons.help_rounded, Colors.orange, 'help'.tr, 'help_subtitle'.tr, theme, () => Get.to(() => const HelpSupportScreen())),
+                ]),
 
-                const SizedBox(height: 24),
-
-                // Delete Account
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [theme.softShadow],
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      onTap: _deleteAccount,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      leading: Container(
-                        width: 40, height: 40,
-                        decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                        child: const Icon(Icons.delete_forever, size: 20, color: Colors.red),
-                      ),
-                      title: Text('delete_account'.tr, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
-                      subtitle: Text('delete_account_desc'.tr, style: AppTextStyles.label.copyWith(color: theme.mutedTextColor)),
-                      trailing: Icon(Icons.chevron_right_rounded, color: theme.mutedTextColor),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Logout Button
-                GestureDetector(
-                  onTap: _handleLogout,
-                  child: Container(
-                    width: double.infinity,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 20),
-                        const SizedBox(width: 10),
-                        Text('logout'.tr, style: AppTextStyles.buttonText.copyWith(color: Colors.redAccent)),
-                      ],
-                    ),
-                  ),
-                ),
+                _sectionHeader('Manage account', theme),
+                _sectionCard(theme, _withDividers([
+                  _rowTile(Icons.delete_forever, Colors.red, 'delete_account'.tr, 'delete_account_desc'.tr, theme, _deleteAccount),
+                  _rowTile(Icons.logout_rounded, Colors.redAccent, 'logout'.tr, null, theme, _handleLogout),
+                ])),
                 const SizedBox(height: 40),
               ],
             ),
@@ -598,6 +504,48 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ),
       ),
     );
+  }
+
+  Widget _sectionHeader(String title, ThemeHelper theme) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Text(title, style: AppTextStyles.headingSmall.copyWith(color: theme.textColor)),
+    ),
+  );
+
+  Widget _sectionCard(ThemeHelper theme, List<Widget> children) => Container(
+    margin: const EdgeInsets.only(bottom: 20),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    decoration: BoxDecoration(
+      color: theme.cardColor,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [theme.softShadow],
+    ),
+    child: Column(children: children),
+  );
+
+  Widget _rowTile(IconData icon, Color color, String title, String? subtitle, ThemeHelper theme, VoidCallback onTap) => ListTile(
+    onTap: onTap,
+    contentPadding: EdgeInsets.zero,
+    leading: Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+      child: Icon(icon, size: 20, color: color),
+    ),
+    title: Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold, color: theme.textColor)),
+    subtitle: subtitle == null ? null : Text(subtitle, style: AppTextStyles.label.copyWith(color: theme.mutedTextColor)),
+    trailing: Icon(Icons.chevron_right_rounded, color: theme.mutedTextColor),
+  );
+
+  List<Widget> _withDividers(List<Widget> items) {
+    final out = <Widget>[];
+    for (var i = 0; i < items.length; i++) {
+      if (i > 0) out.add(const Divider(height: 1, indent: 56));
+      out.add(SizedBox(height: 64, child: items[i]));
+    }
+    return out;
   }
 
   Widget _buildToggle({required IconData icon, required Color iconColor, required String title, required bool value, required VoidCallback onToggle, required ThemeHelper theme}) {
@@ -683,5 +631,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ),
       ),
     );
+  }
+}
+String _themeLabel(AppThemeChoice c) {
+  switch (c) {
+    case AppThemeChoice.system:
+      return 'System default';
+    case AppThemeChoice.light:
+      return 'Light';
+    case AppThemeChoice.dark:
+      return 'Dark';
+    case AppThemeChoice.blush:
+      return 'Blush';
+    case AppThemeChoice.midnight:
+      return 'Midnight';
   }
 }

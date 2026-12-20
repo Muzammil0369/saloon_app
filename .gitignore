@@ -50,3 +50,14 @@ functions/migrate_owner_private.js
 functions/node_modules/
 
 functions/node_modules/
+
+# Local tooling and one-off scripts (not part of the app)
+.firebase/
+.agents/
+skills-lock.json
+fix_*.py
+functions/move_worker_cnic.js
+functions/migrate_*.js
+*.jks
+*.keystore
+key.properties

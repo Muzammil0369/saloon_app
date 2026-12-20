@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../services/payment_service.dart';
 import '../services/auth_service.dart';
@@ -90,7 +91,7 @@ class PaymentController extends GetxController {
       return success;
     } catch (e) {
       paymentStatus.value = 'error';
-      print('Payment error: $e');
+      debugPrint('Payment error: $e');
       return false;
     } finally {
       isPaymentProcessing.value = false;

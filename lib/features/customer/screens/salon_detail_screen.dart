@@ -20,6 +20,7 @@ import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/theme_helper.dart';
 import 'booking_screen.dart';
+import '../../../core/utils/guest_guard.dart';
 import '../../../shared/widgets/favourite_button.dart';
 import '../../../shared/widgets/ad_banner_card.dart';
 
@@ -69,13 +70,13 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
   @override
   void initState() {
     super.initState();
-    print('Loading services for ownerId: $_ownerId');
+    debugPrint('Loading services for ownerId: $_ownerId');
     _bookingController.loadServices(_ownerId);
 
     ever(_bookingController.services, (services) {
-      print('Services loaded: ${services.length}');
+      debugPrint('Services loaded: ${services.length}');
       for (var s in services) {
-        print('  - ${s['name']} | Rs. ${s['price']} | ${s['duration']} min');
+        debugPrint('  - ${s['name']} | Rs. ${s['price']} | ${s['duration']} min');
       }
     });
   }
@@ -550,12 +551,12 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                 child: Obx(() => GestureDetector(
                   onTap: _bookingController.selectedServices.isEmpty
                       ? null
-                      : () {
+                      : () => requireLogin(() async {
                     Get.to(() => BookingScreen(
                       ownerId: _ownerId,
                       salon: salonSnapshot.data!.data() as Map<String, dynamic>,
                     ));
-                  },
+                  }),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
                     height: 56,

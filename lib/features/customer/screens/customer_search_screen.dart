@@ -172,10 +172,15 @@ class _CustomerSearchScreenState extends State<CustomerSearchScreen>
   }
 
   void _onSearchChanged(String value) {
+    // Only redraws the clear icon. Results wait for Enter or the search button,
+    // so a pause while typing never starts a search with half a word.
+    setState(() {});
+  }
+
+  void _submitSearch() {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () {
-      if (mounted) setState(() => _query = value.trim());
-    });
+    _focus.unfocus();
+    setState(() => _query = _controller.text.trim());
   }
 
   void _searchFor(String text) {
@@ -331,46 +336,74 @@ class _CustomerSearchScreenState extends State<CustomerSearchScreen>
   }
 
   Widget _buildSearchField(ThemeHelper theme) {
-    return Container(
-      margin: const EdgeInsets.only(right: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: theme.lightPinkColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.borderColor),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.search_rounded,
-              color: AppColors.primaryPink, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              focusNode: _focus,
-              autofocus: true,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              style: AppTextStyles.bodyMedium.copyWith(color: theme.textColor),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: 'search_hint'.tr,
-                hintStyle: AppTextStyles.bodyMedium
-                    .copyWith(color: theme.mutedTextColor),
+    // Same card as the Explore search bar. Results still wait for Enter or
+    // the search button, so the field never searches half-typed words.
+    return Padding(
+      padding: const EdgeInsets.only(right: 16),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: theme.borderColor),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.search_rounded, color: theme.mutedTextColor, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                focusNode: _focus,
+                autofocus: true,
+                onChanged: _onSearchChanged,
+                onSubmitted: (_) => _submitSearch(),
+                textInputAction: TextInputAction.search,
+                style: AppTextStyles.bodyMedium.copyWith(color: theme.textColor),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  filled: true,
+                  fillColor: Colors.transparent,
+                  hintText: 'search_hint'.tr,
+                  hintStyle: AppTextStyles.bodyMedium
+                      .copyWith(color: theme.mutedTextColor),
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
               ),
             ),
-          ),
-          if (_controller.text.isNotEmpty)
+            if (_controller.text.isNotEmpty)
+              GestureDetector(
+                onTap: () {
+                  _controller.clear();
+                  _debounce?.cancel();
+                  setState(() => _query = '');
+                },
+                child: Icon(Icons.close_rounded,
+                    color: theme.mutedTextColor, size: 18),
+              ),
+            const SizedBox(width: 8),
             GestureDetector(
-              onTap: () {
-                _controller.clear();
-                _debounce?.cancel();
-                setState(() => _query = '');
-              },
-              child: Icon(Icons.close_rounded,
-                  color: theme.mutedTextColor, size: 20),
+              onTap: _submitSearch,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryPink,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.send_outlined,
+                    color: Colors.white, size: 18),
+              ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

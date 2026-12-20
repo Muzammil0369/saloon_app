@@ -12,6 +12,7 @@ import 'package:saloon_app/core/controllers/language_controller.dart';
 import 'package:saloon_app/core/controllers/search_radius_controller.dart';
 import 'package:saloon_app/core/controllers/user_controller.dart';
 import 'package:saloon_app/core/services/auth_service.dart';
+import 'package:saloon_app/core/utils/guest_guard.dart';
 import 'package:saloon_app/core/services/booking_lock_service.dart';
 import 'package:saloon_app/core/theme/app_colors.dart';
 import 'package:saloon_app/core/theme/app_text_styles.dart';
@@ -178,6 +179,11 @@ class _UrgentBookingScreenState extends State<UrgentBookingScreen> {
   int _slotsFor(int minutes) => ((minutes <= 0 ? 30 : minutes) / 30).ceil();
 
   Future<void> _findSalons() async {
+    // Guests can pick services, but free slots need an account.
+    if (isGuest) {
+      await requireLogin(() async => _findSalons());
+      return;
+    }
     if (_serviceController.text.trim().isNotEmpty) _addTypedService();
     if (_selected.isEmpty) {
       Get.snackbar('required'.tr, 'urgent_pick_service'.tr);
@@ -1464,7 +1470,7 @@ class _UrgentBookingScreenState extends State<UrgentBookingScreen> {
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => _openConfirmSheet(o),
+          onTap: () => requireLogin(() async => _openConfirmSheet(o)),
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -1563,7 +1569,7 @@ class _UrgentBookingScreenState extends State<UrgentBookingScreen> {
                   width: double.infinity,
                   height: 44,
                   child: ElevatedButton(
-                    onPressed: () => _openConfirmSheet(o),
+                    onPressed: () => requireLogin(() async => _openConfirmSheet(o)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _urgentColor,
                       elevation: 0,

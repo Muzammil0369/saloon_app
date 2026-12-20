@@ -7,6 +7,7 @@ import 'package:saloon_app/core/theme/theme_helper.dart';
 import 'package:saloon_app/core/controllers/language_controller.dart';
 import 'package:saloon_app/features/customer/registration/customer_registration_screen.dart';
 import 'package:saloon_app/features/owner/registration/owner_registration_screen.dart';
+import 'package:saloon_app/features/customer/customer_main_wrapper.dart';
 
 class RoleSelectScreen extends StatefulWidget {
   const RoleSelectScreen({super.key});
@@ -120,6 +121,20 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                 ),
               ),
               const SizedBox(height: 24),
+              // Guests can browse salons without an account; sign-in is asked when booking.
+              Center(
+                child: GestureDetector(
+                  onTap: () => Get.offAll(() => const CustomerMainWrapper()),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Browse as guest',
+                      style: AppTextStyles.linkText,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
               Center(
                 child: GestureDetector(
                   onTap: () => Get.toNamed('/login'),

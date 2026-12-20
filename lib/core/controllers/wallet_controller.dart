@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 // lib/core/controllers/wallet_controller.dart
 import 'package:get/get.dart';
 import '../models/wallet_model.dart';
@@ -38,7 +39,7 @@ class WalletController extends GetxController {
       balance.value = walletData.balance;
       commissionOwed.value = walletData.commissionOwed;
     } catch (e) {
-      print('Error loading wallet: $e');
+      debugPrint('Error loading wallet: $e');
     } finally {
       isLoading.value = false;
     }
@@ -64,7 +65,7 @@ class WalletController extends GetxController {
         transactions.value = txns;
       });
     } catch (e) {
-      print('Error loading transactions: $e');
+      debugPrint('Error loading transactions: $e');
     }
   }
 

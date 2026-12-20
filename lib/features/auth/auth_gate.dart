@@ -46,8 +46,8 @@ class AuthGate extends StatelessWidget {
     final authService = Get.find<AuthService>();
     debugPrint('AuthGate: Is logged in: ${authService.isLoggedIn}');
     if (!authService.isLoggedIn) {
-      debugPrint('AuthGate: Redirecting to LoginScreen');
-      return const LoginScreen();
+      debugPrint('AuthGate: Guest -> CustomerMainWrapper (browse only)');
+      return const CustomerMainWrapper();
     }
 
     final dbService = Get.find<DatabaseService>();

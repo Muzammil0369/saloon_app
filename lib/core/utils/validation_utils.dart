@@ -1,16 +1,5 @@
 class ValidationUtils {
-  // Test accounts that should bypass heuristic checks
-  static const List<String> testAccounts = [
-    "owner1@outlook.com",
-    "owner2@gmail.com",
-    "muzammil0369@outlook.com",
-    "mudassir@gmail.com"
-  ];
-
   static bool isValidEmail(String email) {
-    if (testAccounts.contains(email.toLowerCase())) {
-      return true;
-    }
 
     // Basic syntax validation
     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');

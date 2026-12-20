@@ -98,8 +98,8 @@ class SalonController extends GetxController {
     if (_ownersSub == null) _listenToOwners();
   }
 
-  /// Pull-to-refresh: the list is live, so this refreshes the location.
-  Future<void> refresh() async {
+  /// Pull-to-refresh: the list is live, so this only refreshes the location.
+  Future<void> refreshLocation() async {
     await _resolveUserPosition();
   }
 
@@ -190,8 +190,10 @@ class SalonController extends GetxController {
       if (last != null) updateUserPosition(last);
 
       final fresh = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.medium,
-        timeLimit: const Duration(seconds: 15),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
       );
       updateUserPosition(fresh);
     } catch (e) {

@@ -35,11 +35,11 @@ class _OwnerPendingScreenState extends State<OwnerPendingScreen> {
 
       if (doc.exists) {
         final status = doc.data()?['status'] as String?;
-        print('OwnerPendingScreen: Status = $status');
+        debugPrint('OwnerPendingScreen: Status = $status');
 
         if (status == 'approved') {
           // ✅ Already approved! Redirect immediately
-          print('OwnerPendingScreen: Already approved, redirecting to main');
+          debugPrint('OwnerPendingScreen: Already approved, redirecting to main');
           Get.offAll(() => const OwnerMainWrapper());
           return;
         } else {
@@ -65,7 +65,7 @@ class _OwnerPendingScreenState extends State<OwnerPendingScreen> {
       });
 
     } catch (e) {
-      print('OwnerPendingScreen error: $e');
+      debugPrint('OwnerPendingScreen error: $e');
       setState(() {
         _isChecking = false;
         _statusMessage = 'error_checking_status'.tr;

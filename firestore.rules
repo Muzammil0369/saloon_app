@@ -1,13 +1,13 @@
 rules_version = '2';
 
 // =============================================================================
-// SALONIFY — Firestore security rules (complete)
+// SALONIFY — Firestore security rules (hardened)
 //
 // Notes
 //  * Supabase Edge Functions use the Firebase Admin SDK, which BYPASSES these
-//    rules. That is why wallets / transactions / withdrawals stay client-locked.
+//    rules. Payment, wallet, QR-verification and QR-token writes happen only there.
 //  * Anything not matched below is DENIED by default.
-//  * Known trade-offs are marked "TRADE-OFF" — they need app changes to close.
+//  * "TRADE-OFF" marks gaps that need app changes to close.
 // =============================================================================
 
 service cloud.firestore {
@@ -22,8 +22,7 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    // Safe even if the caller's users/{uid} doc doesn't exist (e.g. mid-way
-    // through account deletion) — returns '' instead of erroring.
+    // Safe even if the caller's users/{uid} doc doesn't exist.
     function myRole() {
       return exists(/databases/$(database)/documents/users/$(request.auth.uid))
         ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '')
@@ -41,20 +40,18 @@ service cloud.firestore {
     // ==================================================================== USERS
     match /users/{userId} {
       // TRADE-OFF: any signed-in user can read any profile (names, fcm token).
-      // Needed today for owner <-> customer lookups.
       allow read: if signedIn();
 
-      // Users may only create themselves as customer or owner — never admin.
-      // (Admin accounts are created from the Firebase console.)
+      // Users may create only themselves, as customer or owner, never admin.
+      // Owners start as 'pending' so only an admin can activate them.
       allow create: if isSelf(userId)
-        && request.resource.data.get('role', '') in ['customer', 'owner'];
+        && request.resource.data.get('role', '') in ['customer', 'owner']
+        && (request.resource.data.get('role', '') != 'owner'
+            || request.resource.data.get('status', 'pending') == 'pending');
 
       allow update: if isAdmin() || (
         isSelf(userId)
-        // role can never be changed by the user themselves
         && !changedKeys().hasAny(['role'])
-        // status: a user may only move themselves to 'pending'
-        // (owner registration); only an admin can activate / suspend.
         && (!changedKeys().hasAny(['status'])
             || request.resource.data.status == 'pending')
       );
@@ -69,23 +66,20 @@ service cloud.firestore {
     }
 
     // =================================================================== OWNERS
-    // TRADE-OFF: public read (browsing salons without login). The owner doc
-    // currently also holds CNIC / licence photos — move those to
-    // owner_private/{ownerId} (rules below are ready) before public launch.
+    // TRADE-OFF: public read (browsing salons without login).
     match /owners/{ownerId} {
       allow read: if true;
 
-      // An owner may only create their own doc, and only as 'pending'.
       allow create: if isSelf(ownerId)
         && request.resource.data.get('status', 'pending') == 'pending';
 
       allow update: if isAdmin()
-        // 1) the owner editing their own salon — but never approval / rating fields
+        // owner edits their own salon, never approval / rating fields
         || (isSelf(ownerId)
             && !changedKeys().hasAny(['cnicVerified', 'rating', 'reviewCount'])
             && (!changedKeys().hasAny(['status'])
                 || request.resource.data.status == 'pending'))
-        // 2) a customer submitting a review updates ONLY the aggregate rating
+        // a customer submitting a review updates ONLY the aggregate rating
         || (signedIn() && request.auth.uid != ownerId
             && changedKeys().hasOnly(['rating', 'reviewCount'])
             && request.resource.data.rating is number
@@ -97,8 +91,7 @@ service cloud.firestore {
       allow delete: if isSelf(ownerId) || isAdmin();
     }
 
-    // Sensitive verification documents (CNIC, licence). Ready for the planned
-    // split out of owners/{id}; unused until the app writes here.
+    // Sensitive verification documents (CNIC, licence).
     match /owner_private/{ownerId} {
       allow read: if isSelf(ownerId) || isAdmin();
       allow create, update: if isSelf(ownerId);
@@ -121,30 +114,34 @@ service cloud.firestore {
 
     // ================================================================= BOOKINGS
     match /bookings/{bookingId} {
-      // TRADE-OFF: signed-in users can read bookings because the booking
-      // screens query a salon's bookings to grey out taken slots.
-      // Fix later by reading only `slot_locks` for availability.
+      // TRADE-OFF: signed-in users can read bookings to grey out taken slots.
       allow read: if signedIn();
 
-      // A customer can only create a booking for themselves, unpaid & pending.
+      // A customer creates a booking for themselves: pending, unpaid,
+      // and never already QR-verified.
       allow create: if signedIn()
         && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.ownerId is string
         && request.resource.data.get('status', 'pending') == 'pending'
-        && request.resource.data.get('paymentStatus', 'unpaid') == 'unpaid';
+        && request.resource.data.get('paymentStatus', 'unpaid') == 'unpaid'
+        && request.resource.data.get('qrVerified', false) == false;
 
       allow update: if isAdmin()
-        // salon owner: manages status / QR / payment fields; parties are fixed
+        // salon owner: manages status / notes, NEVER payment or QR-verification fields
         || (signedIn()
             && resource.data.ownerId == request.auth.uid
             && request.resource.data.customerId == resource.data.customerId
-            && request.resource.data.ownerId == resource.data.ownerId)
-        // customer: may only mark reviewed or cancel — never pay/confirm
+            && request.resource.data.ownerId == resource.data.ownerId
+            && !changedKeys().hasAny(['paymentStatus', 'qrVerified',
+                                      'qrVerifiedAt', 'qrVerifiedBy']))
+        // customer: may mark reviewed at any time; may cancel only before the QR is verified
         || (signedIn()
             && resource.data.customerId == request.auth.uid
             && changedKeys().hasOnly(['reviewed', 'status', 'cancelledAt',
                                       'cancelReason', 'updatedAt'])
             && (!changedKeys().hasAny(['status'])
-                || request.resource.data.status == 'cancelled'));
+                || (request.resource.data.status == 'cancelled'
+                    && resource.data.get('qrVerified', false) == false)));
 
       allow delete: if isAdmin() || (signedIn() && (
         resource.data.customerId == request.auth.uid
@@ -152,15 +149,24 @@ service cloud.firestore {
     }
 
     // ============================================================== SLOT LOCKS
-    // Double-booking guard. Written inside a transaction together with the
-    // booking (see booking_lock_service.dart). A lock whose booking was
-    // cancelled/deleted is treated as free by the app and overwritten.
+    // TRADE-OFF: any signed-in user can write a lock. Closing this needs a
+    // server-side booking function.
     match /slot_locks/{lockId} {
+      function validLock() {
+        return request.resource.data.ownerId is string
+          && request.resource.data.bookingId is string
+          && request.resource.data.staffId is string;
+      }
       allow read: if signedIn();
-      allow create, update: if signedIn()
-        && request.resource.data.ownerId is string
-        && request.resource.data.bookingId is string
-        && request.resource.data.staffId is string;
+      // A new lock is allowed only when no lock exists for this slot.
+      allow create: if signedIn() && validLock()
+        && !exists(/databases/$(database)/documents/slot_locks/$(lockId));
+      // An existing lock can be replaced only by the same booking, or when its
+      // booking is gone or cancelled (the slot is free again).
+      allow update: if signedIn() && validLock() && (
+        resource.data.bookingId == request.resource.data.bookingId
+        || !exists(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+        || get(/databases/$(database)/documents/bookings/$(resource.data.bookingId)).data.status == 'cancelled');
       allow delete: if isAdmin();
     }
 
@@ -173,13 +179,10 @@ service cloud.firestore {
         && request.resource.data.get('commissionOwed', 0) == 0
         && request.resource.data.get('totalSpent', 0) == 0;
       allow update: if false;
-      // needed for in-app account deletion
       allow delete: if isSelf(userId) || isAdmin();
     }
 
     // ============================================================== TRANSACTIONS
-    // Financial records are immutable for clients. Customers read their own,
-    // owners read the ones where they are the paid salon (metadata.ownerId).
     match /transactions/{transactionId} {
       allow read: if signedIn() && (
         resource.data.userId == request.auth.uid
@@ -196,34 +199,32 @@ service cloud.firestore {
     match /withdrawal_requests/{requestId} {
       allow read: if signedIn()
         && (resource.data.ownerId == request.auth.uid || isAdmin());
-      allow create: if false;              // created by Edge Function
+      allow create: if false;
       allow update, delete: if isAdmin();
     }
 
     // ================================================================ QR TOKENS
-    // doc id = bookingId. Customer creates; owner reads + marks used.
+    // Written only by the qr-generate and qr-verify Edge Functions (Admin SDK).
+    // The customer app only reads its own cached code.
     match /qr_tokens/{bookingId} {
-      allow read: if signedIn() && (
-        resource.data.customerId == request.auth.uid
-        || resource.data.ownerId == request.auth.uid
+      // resource is null when the code doesn't exist yet, so check for that first.
+      allow get: if signedIn() && (
+        resource == null
+        || resource.data.customerId == request.auth.uid
         || isAdmin());
-      allow create: if signedIn()
-        && request.resource.data.customerId == request.auth.uid;
-      allow update: if signedIn() && (
-        resource.data.customerId == request.auth.uid
-        || resource.data.ownerId == request.auth.uid
-        || isAdmin());
-      allow delete: if isAdmin() || (signedIn()
-        && resource.data.customerId == request.auth.uid);
+      // Clients may not list the whole collection.
+      allow list: if isAdmin();
+      allow create, update: if false;
+      allow delete: if isAdmin();
     }
 
     // ============================================================ NOTIFICATIONS
-    // Server (Admin SDK) writes most of them; the app writes review notices.
+    // TRADE-OFF: clients can create notifications for any userId (review
+    // notices). Closing this needs those notices moved to a server function.
     match /notifications/{notificationId} {
       allow read: if signedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if signedIn() && request.resource.data.userId is string;
-      // the recipient can only mark as read
       allow update: if signedIn()
         && resource.data.userId == request.auth.uid
         && changedKeys().hasOnly(['read']);
@@ -231,11 +232,13 @@ service cloud.firestore {
     }
 
     // ================================================================== REVIEWS
+    // TRADE-OFF: a review is not yet checked against a completed booking.
     match /reviews/{reviewId} {
       allow read: if true;
       allow create: if signedIn()
         && request.auth.uid == request.resource.data.customerId
         && request.resource.data.ownerId is string
+        && request.resource.data.ownerId != request.auth.uid
         && request.resource.data.rating is number
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5;
@@ -255,7 +258,6 @@ service cloud.firestore {
     }
 
     // ===================================================== LOGS (admin-read only)
-    // Clients may append log entries; only admins can read, edit or purge.
     match /audit_logs/{logId} {
       allow read: if isAdmin();
       allow create: if signedIn();
@@ -279,7 +281,6 @@ service cloud.firestore {
     }
 
     // ================================================ NOT USED BY THE APP YET
-    // Locked to admins until chat / disputes are actually built.
     match /messages/{messageId} {
       allow read, write: if isAdmin();
     }

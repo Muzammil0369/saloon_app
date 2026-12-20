@@ -114,3 +114,6 @@ exports.sendBookingStatusNotificationToCustomer = onDocumentUpdated("bookings/{b
     console.error("Error sending status update notification:", error);
   }
 });
+
+
+exports.adminDeleteAccount = require("./account_admin").adminDeleteAccount;

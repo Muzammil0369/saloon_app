@@ -112,7 +112,7 @@ class AdminController extends GetxController {
       final snapshot = await _firestore.collection('users').where('role', isEqualTo: 'customer').get();
       totalCustomers.value = snapshot.docs.length;
     } catch (e) {
-      print('Error getting customers: $e');
+      debugPrint('Error getting customers: $e');
       totalCustomers.value = 0;
     }
   }
@@ -123,7 +123,7 @@ class AdminController extends GetxController {
       final snapshot = await _firestore.collection('owners').get();
       totalOwners.value = snapshot.docs.length;
     } catch (e) {
-      print('Error getting owners: $e');
+      debugPrint('Error getting owners: $e');
       totalOwners.value = 0;
     }
   }
@@ -133,7 +133,7 @@ class AdminController extends GetxController {
       final snapshot = await _firestore.collection('users').where('role', isEqualTo: 'admin').get();
       totalAdmins.value = snapshot.docs.length;
     } catch (e) {
-      print('Error getting admins: $e');
+      debugPrint('Error getting admins: $e');
       totalAdmins.value = 0;
     }
   }
@@ -144,7 +144,7 @@ class AdminController extends GetxController {
       final snapshot = await _firestore.collection('owners').where('status', isEqualTo: 'pending').get();
       pendingVerifications.value = snapshot.docs.length;
     } catch (e) {
-      print('Error getting pending verifications: $e');
+      debugPrint('Error getting pending verifications: $e');
       pendingVerifications.value = 0;
     }
   }
@@ -154,7 +154,7 @@ class AdminController extends GetxController {
       final snapshot = await _firestore.collection('bookings').get();
       totalBookings.value = snapshot.docs.length;
     } catch (e) {
-      print('Error getting bookings: $e');
+      debugPrint('Error getting bookings: $e');
       totalBookings.value = 0;
     }
   }
@@ -177,7 +177,7 @@ class AdminController extends GetxController {
       totalRevenue.value = revenue;
       totalCommission.value = commission;
     } catch (e) {
-      print('Error getting revenue: $e');
+      debugPrint('Error getting revenue: $e');
       totalRevenue.value = 0;
     }
   }
@@ -217,11 +217,11 @@ class AdminController extends GetxController {
       final adminName = await _getCurrentAdminName();
 
       // Get admin email from Firestore
-      String adminEmail = 'admin@glambook.com';
+      String adminEmail = '';
       if (authService.uid != null) {
         final adminDoc = await _firestore.collection('users').doc(authService.uid).get();
         if (adminDoc.exists) {
-          adminEmail = adminDoc.data()?['email'] ?? 'admin@glambook.com';
+          adminEmail = adminDoc.data()?['email'] ?? '';
         }
       }
 

@@ -3,7 +3,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:get/get.dart';
 import 'package:saloon_app/shared/screens/splash_screen.dart';
 import 'core/services/translation_service.dart';
-import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/services/auth_service.dart';
 import 'core/services/database_service.dart';
@@ -90,8 +89,8 @@ class MyApp extends StatelessWidget {
     return Obx(() => GetMaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Salonify',
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: themeController.lightTheme,
+      darkTheme: themeController.darkTheme,
       themeMode: themeController.themeMode.value,
       translations: AppTranslations(),
       locale: languageController.currentLocale.value,

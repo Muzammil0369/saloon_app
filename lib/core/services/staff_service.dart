@@ -11,7 +11,7 @@ class StaffService {
   DocumentReference _ownerRef(String uid) => _db.collection('owners').doc(uid);
   DocumentReference _privRef(String uid) => _db.collection('owner_private').doc(uid);
 
-  String _newId() => 'staff_${DateTime.now().millisecondsSinceEpoch}';
+  String _newId() => 'staff_${DateTime.now().microsecondsSinceEpoch}';
 
   List<Map<String, dynamic>> _read(DocumentSnapshot snap) {
     final raw = (snap.data() as Map<String, dynamic>?)?['workers'] as List? ?? [];
@@ -23,6 +23,20 @@ class StaffService {
       out.add(w);
     }
     return out;
+  }
+
+  /// Public view of the workers list: sensitive fields are removed, so
+  /// older records that still hold them are never written back.
+  static const _sensitiveKeys = ['cnic', 'fatherName'];
+
+  List<Map<String, dynamic>> _readPublic(DocumentSnapshot snap) {
+    return _read(snap).map((w) {
+      final c = Map<String, dynamic>.from(w);
+      for (final k in _sensitiveKeys) {
+        c.remove(k);
+      }
+      return c;
+    }).toList();
   }
 
   /// Add a new worker. Photo is optional.
@@ -40,7 +54,7 @@ class StaffService {
     await _db.runTransaction((tx) async {
       final owner = await tx.get(_ownerRef(uid));
       final priv = await tx.get(_privRef(uid));
-      final pub = _read(owner)
+      final pub = _readPublic(owner)
         ..add({'id': id, 'name': name, 'profileImage': photoUrl,
           'rating': 0.0, 'reviewCount': 0, 'isActive': true});
       final sec = _read(priv)
@@ -66,7 +80,7 @@ class StaffService {
     await _db.runTransaction((tx) async {
       final owner = await tx.get(_ownerRef(uid));
       final priv = await tx.get(_privRef(uid));
-      final pub = _read(owner);
+      final pub = _readPublic(owner);
       final sec = _read(priv);
 
       final pi = pub.indexWhere((w) => w['id'] == id);
@@ -102,7 +116,7 @@ class StaffService {
       ) async {
     await _db.runTransaction((tx) async {
       final owner = await tx.get(_ownerRef(uid));
-      final pub = _read(owner);
+      final pub = _readPublic(owner);
 
       final pi = pub.indexWhere((w) => w['id'] == id);
       if (pi < 0) throw StateError('Worker not found');
@@ -139,7 +153,7 @@ class StaffService {
     await _db.runTransaction((tx) async {
       final owner = await tx.get(_ownerRef(uid));
       final priv = await tx.get(_privRef(uid));
-      final pub = _read(owner);
+      final pub = _readPublic(owner);
       final sec = _read(priv);
 
       for (final w in pub) {

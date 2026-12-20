@@ -145,6 +145,23 @@ class AppTheme {
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     ),
   );
+  /// Blush: light theme with soft pink backgrounds.
+  static ThemeData get blush => light.copyWith(
+    scaffoldBackgroundColor: const Color(0xFFFCEFF4),
+    colorScheme: light.colorScheme.copyWith(surface: const Color(0xFFFFF7FA)),
+    appBarTheme: light.appBarTheme.copyWith(backgroundColor: const Color(0xFFFCEFF4)),
+  );
+
+  /// Midnight: deep plum-black background with pink accents.
+  static ThemeData get midnight => dark.copyWith(
+    scaffoldBackgroundColor: const Color(0xFF12061A),
+    colorScheme: dark.colorScheme.copyWith(
+      primary: AppColors.primaryPink,
+      surface: const Color(0xFF1C0C26),
+    ),
+    appBarTheme: dark.appBarTheme.copyWith(backgroundColor: const Color(0xFF12061A)),
+  );
+
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.dark(

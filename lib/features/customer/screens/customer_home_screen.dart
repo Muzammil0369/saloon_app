@@ -142,7 +142,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _onRefresh() async {
     await Future.wait([
-      salonController.refresh(),
+      salonController.refreshLocation(),
       _loadNearbyAds(),
     ]);
   }

@@ -51,7 +51,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         CircleAvatar(
                           radius: 16,
                           backgroundColor: Colors.red.withValues(alpha: 0.1),
-                          child: Text(userName[0].toUpperCase(), style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                          child: Text(_initial(userName), style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(width: 8),
                         Text(userName, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -119,14 +119,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         final transactions = await FirebaseFirestore.instance.collection('transactions').where('userId', isEqualTo: userId).get();
         for (var doc in transactions.docs) { await doc.reference.delete(); }
       } catch (_) {}
+      if (!mounted) return;
       Navigator.pop(context);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$userName deleted'), backgroundColor: Colors.green),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$userName deleted'), backgroundColor: Colors.green),
+      );
     } catch (e) {
-      Navigator.pop(context);
+      if (mounted) Navigator.pop(context);
     }
   }
 
@@ -350,14 +349,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         for (var doc in bookings.docs) { await doc.reference.delete(); }
       } catch (_) {}
       try { await FirebaseFirestore.instance.collection('wallets').doc(userId).delete(); } catch (_) {}
+      if (!mounted) return;
       Navigator.pop(context);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$shopName permanently deleted'), backgroundColor: Colors.red),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$shopName permanently deleted'), backgroundColor: Colors.red),
+      );
     } catch (e) {
-      Navigator.pop(context);
+      if (mounted) Navigator.pop(context);
     }
   }
 
@@ -460,7 +458,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   Container(
                     width: 44, height: 44,
                     decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12)),
-                    child: Center(child: Text(name[0].toUpperCase(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue))),
+                    child: Center(child: Text(_initial(name.toString()), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue))),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -678,7 +676,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   Container(
                     width: 44, height: 44,
                     decoration: BoxDecoration(color: Colors.purple.shade50, borderRadius: BorderRadius.circular(12)),
-                    child: Center(child: Text(name[0].toUpperCase(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.purple))),
+                    child: Center(child: Text(_initial(name.toString()), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.purple))),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -694,6 +692,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         );
       },
     );
+  }
+
+  String _initial(String text) {
+    final t = text.trim();
+    return t.isEmpty ? '?' : t[0].toUpperCase();
   }
 
   List<QueryDocumentSnapshot> _filterUsers(List<QueryDocumentSnapshot> docs) {

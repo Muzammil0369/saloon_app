@@ -729,7 +729,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (list.isEmpty) {
       final hasUser = _salons.userPosition.value != null;
       return RefreshIndicator(
-        onRefresh: () => _salons.fetchSalons(),
+        onRefresh: () => _salons.refreshLocation(),
         color: AppColors.primaryPink,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

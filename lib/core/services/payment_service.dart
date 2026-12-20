@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 // lib/core/services/payment_service.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
@@ -89,7 +90,7 @@ class PaymentService extends GetxService {
     required double amount,
     required String paymentMethod,
   }) async {
-    print('Top-up is temporarily disabled — no payment gateway is integrated yet.');
+    debugPrint('Top-up is temporarily disabled — no payment gateway is integrated yet.');
     return false;
   }
 
@@ -139,7 +140,7 @@ class PaymentService extends GetxService {
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        print('Payment confirmation failed: not logged in');
+        debugPrint('Payment confirmation failed: not logged in');
         return false;
       }
 
@@ -166,13 +167,13 @@ class PaymentService extends GetxService {
         return true;
       }
 
-      print('Payment confirmation rejected: ${decoded['error']}');
+      debugPrint('Payment confirmation rejected: ${decoded['error']}');
       return false;
     } on TimeoutException {
-      print('Payment confirmation timed out — check that confirm-salon-payment is deployed on Supabase.');
+      debugPrint('Payment confirmation timed out — check that confirm-salon-payment is deployed on Supabase.');
       return false;
     } catch (e) {
-      print('Payment confirmation failed: $e');
+      debugPrint('Payment confirmation failed: $e');
       return false;
     }
   }
@@ -192,7 +193,7 @@ class PaymentService extends GetxService {
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        print('Wallet payment failed: not logged in');
+        debugPrint('Wallet payment failed: not logged in');
         return false;
       }
 
@@ -218,13 +219,13 @@ class PaymentService extends GetxService {
         return true;
       }
 
-      print('Wallet payment rejected: ${decoded['error']}');
+      debugPrint('Wallet payment rejected: ${decoded['error']}');
       return false;
     } on TimeoutException {
-      print('Wallet payment timed out — check that wallet-payment is deployed on Supabase.');
+      debugPrint('Wallet payment timed out — check that wallet-payment is deployed on Supabase.');
       return false;
     } catch (e) {
-      print('Wallet payment failed: $e');
+      debugPrint('Wallet payment failed: $e');
       return false;
     }
   }
@@ -240,7 +241,7 @@ class PaymentService extends GetxService {
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        print('Withdrawal failed: not logged in');
+        debugPrint('Withdrawal failed: not logged in');
         return false;
       }
 
@@ -266,13 +267,13 @@ class PaymentService extends GetxService {
         return true;
       }
 
-      print('Withdrawal rejected: ${decoded['error']}');
+      debugPrint('Withdrawal rejected: ${decoded['error']}');
       return false;
     } on TimeoutException {
-      print('Withdrawal timed out — check that wallet-withdrawal is deployed on Supabase.');
+      debugPrint('Withdrawal timed out — check that wallet-withdrawal is deployed on Supabase.');
       return false;
     } catch (e) {
-      print('Withdrawal failed: $e');
+      debugPrint('Withdrawal failed: $e');
       return false;
     }
   }

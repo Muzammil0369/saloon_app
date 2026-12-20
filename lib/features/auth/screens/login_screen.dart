@@ -11,11 +11,15 @@ import 'package:saloon_app/features/owner/owner_main_wrapper.dart';
 import 'package:saloon_app/features/owner/registration/owner_pending_screen.dart';
 import 'package:saloon_app/features/customer/customer_main_wrapper.dart';
 import 'package:saloon_app/features/auth/auth_gate.dart';
+import 'package:saloon_app/features/auth/screens/role_select_screen.dart';
 import 'package:saloon_app/features/customer/registration/customer_profile_setup_screen.dart';
 import 'package:saloon_app/features/owner/registration/owner_basic_info_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// true when opened from a guest action (e.g. Book): pop with true on success
+  /// so the caller can continue, instead of restarting the app flow.
+  final bool returnForResult;
+  const LoginScreen({super.key, this.returnForResult = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -57,6 +61,10 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    if (widget.returnForResult) {
+      Get.back(result: true);
+      return;
+    }
     // AuthGate decides: email verification, unfinished registration, role, approval.
     Get.offAll(() => const AuthGate());
   }
@@ -79,6 +87,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!result.isNewUser) {
       // Existing Salonify account: AuthGate routes by role / owner approval.
+      if (widget.returnForResult) {
+        Get.back(result: true);
+        return;
+      }
       Get.offAll(() => const AuthGate());
       return;
     }
@@ -153,6 +165,13 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  // ───────────────────────── Back navigation ─────────────────────────
+
+  /// Back always returns to the welcome screen, never to the customer tabs.
+  void _goBack() {
+    Get.offAll(() => const RoleSelectScreen());
   }
 
   // ───────────────────────── UI ─────────────────────────
@@ -322,125 +341,138 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = ThemeHelper(context);
 
-    return Scaffold(
-      backgroundColor: theme.backgroundColor,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Stack(
-              children: [
-                _header(),
-                Padding(
-                  padding: const EdgeInsets.only(top: 215),
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
-                    decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: theme.borderColor),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.07),
-                          blurRadius: 28,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${'welcome_back'.tr} 👋',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            color: theme.textColor,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: BackButton(color: Colors.white, onPressed: _goBack),
+        ),
+        backgroundColor: theme.backgroundColor,
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              Stack(
+                children: [
+                  _header(),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 215),
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
+                      decoration: BoxDecoration(
+                        color: theme.cardColor,
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: theme.borderColor),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.07),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
                           ),
-                        ),
-                        const SizedBox(height: 22),
-
-                        TextField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          style: TextStyle(color: theme.textColor),
-                          decoration: _fieldDecoration(theme, 'email'.tr, Icons.mail_outline_rounded),
-                        ),
-                        const SizedBox(height: 14),
-
-                        TextField(
-                          controller: _passwordController,
-                          obscureText: !_isPasswordVisible,
-                          style: TextStyle(color: theme.textColor),
-                          decoration: _fieldDecoration(
-                            theme,
-                            'password'.tr,
-                            Icons.lock_outline_rounded,
-                            suffix: IconButton(
-                              icon: Icon(
-                                _isPasswordVisible
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: theme.mutedTextColor,
-                                size: 20,
-                              ),
-                              onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${'welcome_back'.tr} 👋',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: theme.textColor,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
+                          const SizedBox(height: 22),
 
-                        _primaryButton('sign_in'.tr, _isLoading ? null : _handleLogin),
-
-                        const SizedBox(height: 22),
-                        Row(children: [
-                          Expanded(child: Divider(color: theme.borderColor)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            child: Text('or'.tr,
-                                style: TextStyle(color: theme.mutedTextColor, fontSize: 13)),
+                          TextField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            style: TextStyle(color: theme.textColor),
+                            decoration: _fieldDecoration(theme, 'email'.tr, Icons.mail_outline_rounded),
                           ),
-                          Expanded(child: Divider(color: theme.borderColor)),
-                        ]),
-                        const SizedBox(height: 22),
+                          const SizedBox(height: 14),
 
-                        _googleButton(theme),
-                      ],
+                          TextField(
+                            controller: _passwordController,
+                            obscureText: !_isPasswordVisible,
+                            style: TextStyle(color: theme.textColor),
+                            decoration: _fieldDecoration(
+                              theme,
+                              'password'.tr,
+                              Icons.lock_outline_rounded,
+                              suffix: IconButton(
+                                icon: Icon(
+                                  _isPasswordVisible
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  color: theme.mutedTextColor,
+                                  size: 20,
+                                ),
+                                onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
+                          _primaryButton('sign_in'.tr, _isLoading ? null : _handleLogin),
+
+                          const SizedBox(height: 22),
+                          Row(children: [
+                            Expanded(child: Divider(color: theme.borderColor)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Text('or'.tr,
+                                  style: TextStyle(color: theme.mutedTextColor, fontSize: 13)),
+                            ),
+                            Expanded(child: Divider(color: theme.borderColor)),
+                          ]),
+                          const SizedBox(height: 22),
+
+                          _googleButton(theme),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
 
-            const SizedBox(height: 28),
+              const SizedBox(height: 28),
 
-            // Registration link
-            Text(
-              'no_account'.tr,
-              style: TextStyle(color: theme.mutedTextColor, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () => Get.toNamed('/role-select'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
-                decoration: BoxDecoration(
-                  color: theme.lightPinkColor,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  '${'create_account'.tr} 🚀',
-                  style: const TextStyle(
-                    color: AppColors.primaryPink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
+              // Registration link
+              Text(
+                'no_account'.tr,
+                style: TextStyle(color: theme.mutedTextColor, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: () => Get.toNamed('/role-select'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+                  decoration: BoxDecoration(
+                    color: theme.lightPinkColor,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    '${'create_account'.tr} 🚀',
+                    style: const TextStyle(
+                      color: AppColors.primaryPink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 36),
-          ],
+              const SizedBox(height: 36),
+            ],
+          ),
         ),
       ),
     );
