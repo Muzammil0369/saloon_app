@@ -1,15 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:saloon_app/core/theme/app_colors.dart';
 import 'package:saloon_app/core/theme/app_text_styles.dart';
 import 'package:saloon_app/core/theme/theme_helper.dart';
-import 'package:saloon_app/shared/widgets/app_button.dart';
 import 'package:saloon_app/core/services/auth_service.dart';
-import 'package:saloon_app/core/services/database_service.dart';
-import 'package:saloon_app/features/owner/owner_main_wrapper.dart';
-import 'package:saloon_app/features/owner/registration/owner_pending_screen.dart';
-import 'package:saloon_app/features/customer/customer_main_wrapper.dart';
 import 'package:saloon_app/features/auth/auth_gate.dart';
 import 'package:saloon_app/features/auth/screens/role_select_screen.dart';
 import 'package:saloon_app/features/customer/registration/customer_profile_setup_screen.dart';
@@ -223,7 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.18),
+                      color: Colors.black.withValues(alpha: 0.18),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -248,7 +242,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 4),
               Text(
                 'sign_in_to_continue'.tr,
-                style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 14),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14),
               ),
             ],
           ),
@@ -267,7 +261,7 @@ class _LoginScreenState extends State<LoginScreen> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primaryPink.withOpacity(0.35),
+              color: AppColors.primaryPink.withValues(alpha: 0.35),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -373,7 +367,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: Border.all(color: theme.borderColor),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.07),
+                            color: Colors.black.withValues(alpha: 0.07),
                             blurRadius: 28,
                             offset: const Offset(0, 12),
                           ),

@@ -1,8 +1,6 @@
 // lib/features/customer/registration/customer_profile_setup_screen.dart
 import 'package:saloon_app/core/services/media_upload_service.dart';
-import 'dart:convert';
 import 'dart:io';
-import 'package:cloudinary_public/cloudinary_public.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
