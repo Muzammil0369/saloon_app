@@ -1,6 +1,6 @@
-# Firestore Database Schema - Glambook
+# Firestore Database Schema - Salonify
 
-This document outlines the Firestore structure for the Glambook application.
+This document outlines the Firestore structure for the Salonify application.
 
 ## 1. users
 Contains general information for all users (Customers, Owners, Admins).

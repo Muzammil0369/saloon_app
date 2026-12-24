@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "saloon-app-d8686"
-  }
+  },
+  "targets": {
+    "saloon-app-d8686": {
+      "hosting": {
+        "app": [
+          "saloon-app-d8686"
+        ],
+        "admin": [
+          "salonify-admin"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

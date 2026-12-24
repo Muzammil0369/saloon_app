@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:saloon_app/core/services/auth_service.dart';
+import 'package:saloon_app/core/services/database_service.dart';
 import 'package:saloon_app/features/admin/screens/admin_login_screen.dart';
 import 'package:saloon_app/features/admin/admin_main_wrapper.dart';
 import 'package:saloon_app/features/admin/screens/admin_dashboard_screen.dart';
@@ -13,13 +15,19 @@ import 'package:saloon_app/features/admin/screens/admin_settings_screen.dart';
 import 'package:saloon_app/features/admin/controllers/admin_controller.dart';
 import 'firebase_options.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ✅ Initialize Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Register services first. Screens and controllers look them up with Get.find.
+  Get.put(AuthService(), permanent: true);
+  Get.put(DatabaseService(), permanent: true);
+
+  // Register the admin controller only after its dependencies exist.
+  Get.put(AdminController(), permanent: true);
 
   runApp(const AdminWebApp());
 }
@@ -29,9 +37,6 @@ class AdminWebApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ Initialize AdminController globally
-    Get.put(AdminController(), permanent: true);
-
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Saloon Admin Dashboard',
