@@ -79,14 +79,18 @@ service cloud.firestore {
             && !changedKeys().hasAny(['cnicVerified', 'rating', 'reviewCount'])
             && (!changedKeys().hasAny(['status'])
                 || request.resource.data.status == 'pending'))
-        // a customer submitting a review updates ONLY the aggregate rating
+        // a customer submitting a review updates ONLY the aggregate rating.
+        // The review count may grow by at most one per write and never shrink.
+        // TRADE-OFF: the rating itself is still computed on the client. The
+        // full fix is a Cloud Function that recalculates it from the reviews.
         || (signedIn() && request.auth.uid != ownerId
             && changedKeys().hasOnly(['rating', 'reviewCount'])
             && request.resource.data.rating is number
             && request.resource.data.rating >= 0
             && request.resource.data.rating <= 5
             && request.resource.data.reviewCount is int
-            && request.resource.data.reviewCount >= 0);
+            && request.resource.data.reviewCount >= resource.data.get('reviewCount', 0)
+            && request.resource.data.reviewCount <= resource.data.get('reviewCount', 0) + 1);
 
       allow delete: if isSelf(ownerId) || isAdmin();
     }
@@ -174,7 +178,8 @@ service cloud.firestore {
     // Balances can only be changed by Edge Functions (Admin SDK).
     match /wallets/{userId} {
       allow read: if isSelf(userId) || isAdmin();
-      allow create: if isSelf(userId)
+      // Admins create the owner's wallet when approving a salon (admin_controller).
+      allow create: if (isSelf(userId) || isAdmin())
         && request.resource.data.get('balance', 0) == 0
         && request.resource.data.get('commissionOwed', 0) == 0
         && request.resource.data.get('totalSpent', 0) == 0;
@@ -232,7 +237,8 @@ service cloud.firestore {
     }
 
     // ================================================================== REVIEWS
-    // TRADE-OFF: a review is not yet checked against a completed booking.
+    // A review is accepted only for the customer's own completed booking that
+    // has not been reviewed yet. Reviews cannot be edited, only deleted.
     match /reviews/{reviewId} {
       allow read: if true;
       allow create: if signedIn()
@@ -241,10 +247,14 @@ service cloud.firestore {
         && request.resource.data.ownerId != request.auth.uid
         && request.resource.data.rating is number
         && request.resource.data.rating >= 1
-        && request.resource.data.rating <= 5;
-      allow update: if signedIn() && request.auth.uid == resource.data.customerId
-        && request.resource.data.customerId == resource.data.customerId
-        && request.resource.data.ownerId == resource.data.ownerId;
+        && request.resource.data.rating <= 5
+        && request.resource.data.bookingId is string
+        && exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId))
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.ownerId == request.resource.data.ownerId
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status in ['completed', 'paid', 'verified']
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('reviewed', false) == false;
+      allow update: if false;
       allow delete: if signedIn()
         && (request.auth.uid == resource.data.customerId || isAdmin());
     }
