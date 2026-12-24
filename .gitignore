@@ -61,3 +61,6 @@ functions/migrate_*.js
 *.jks
 *.keystore
 key.properties
+.firebase/
+SALONIFY_REVIEW.md
+history.txt

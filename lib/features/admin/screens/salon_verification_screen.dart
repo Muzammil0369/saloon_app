@@ -433,14 +433,14 @@ class SalonVerificationScreen extends StatelessWidget {
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text('cancel'.tr)),
           ElevatedButton(
             onPressed: () {
               controller.verifySalon(docId, false);
               Navigator.pop(context);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Reject', style: TextStyle(color: Colors.white)),
+            child: Text('reject'.tr, style: TextStyle(color: Colors.white)),
           ),
         ],
       ),

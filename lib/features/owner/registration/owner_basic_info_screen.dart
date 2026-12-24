@@ -166,7 +166,7 @@ class _OwnerBasicInfoScreenState extends State<OwnerBasicInfoScreen> {
                       const ProgressStepBar(totalSteps: 7, currentStep: 3),
                       const SizedBox(height: 30),
 
-                      Text('${'basic_details'.tr}🏪',
+                      Text('${'basic_details'.tr}',
                         style: AppTextStyles.displayLarge.copyWith(fontSize: 25, color: theme.textColor),
                       ),
                       const SizedBox(height: 8),
@@ -238,7 +238,7 @@ class _OwnerBasicInfoScreenState extends State<OwnerBasicInfoScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Salon Location', style: AppTextStyles.headingSmall.copyWith(color: theme.textColor)),
+                          Text('salon_location'.tr, style: AppTextStyles.headingSmall.copyWith(color: theme.textColor)),
                           GestureDetector(
                             onTap: _isLoadingLocation ? null : _goToCurrentLocation,
                             child: Container(
@@ -254,7 +254,7 @@ class _OwnerBasicInfoScreenState extends State<OwnerBasicInfoScreen> {
                                       ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryPink))
                                       : const Icon(Icons.my_location, size: 16, color: AppColors.primaryPink),
                                   const SizedBox(width: 6),
-                                  Text('Use My Location', style: AppTextStyles.label.copyWith(color: AppColors.primaryPink, fontWeight: FontWeight.w600)),
+                                  Text('use_my_location'.tr, style: AppTextStyles.label.copyWith(color: AppColors.primaryPink, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                             ),
@@ -262,7 +262,7 @@ class _OwnerBasicInfoScreenState extends State<OwnerBasicInfoScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text('Tap anywhere on the map to place the pin', style: AppTextStyles.label.copyWith(color: theme.mutedTextColor)),
+                      Text('tap_to_pin'.tr, style: AppTextStyles.label.copyWith(color: theme.mutedTextColor)),
                       if (_selectedLocation != null) ...[
                         const SizedBox(height: 4),
                         Container(

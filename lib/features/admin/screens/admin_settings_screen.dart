@@ -1,3 +1,4 @@
+import 'package:saloon_app/core/theme/theme_helper.dart';
 // lib/features/admin/screens/admin_settings_screen.dart
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -91,7 +92,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('⚠️ THIS WILL DELETE:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 14)),
+                        Text('THIS WILL DELETE:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 14)),
                         SizedBox(height: 8),
                         Text('• All customers', style: TextStyle(fontSize: 12)),
                         Text('• All shops & owners', style: TextStyle(fontSize: 12)),
@@ -99,8 +100,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                         Text('• All bookings', style: TextStyle(fontSize: 12)),
                         Text('• All wallets & transactions', style: TextStyle(fontSize: 12)),
                         SizedBox(height: 8),
-                        Text('✅ Admin accounts preserved', style: TextStyle(fontSize: 12, color: Colors.green)),
-                        Text('⚠️ REMOVE BEFORE PUBLISHING', style: TextStyle(fontSize: 12, color: Colors.orange)),
+                        Text('Admin accounts preserved', style: TextStyle(fontSize: 12, color: Colors.green)),
+                        Text('REMOVE BEFORE PUBLISHING', style: TextStyle(fontSize: 12, color: Colors.orange)),
                       ],
                     ),
                   ),
@@ -119,7 +120,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ],
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text('cancel'.tr)),
                 ElevatedButton.icon(
                   onPressed: canReset ? () => Navigator.pop(dialogContext, true) : null,
                   icon: const Icon(Icons.delete_forever, size: 18),
@@ -253,13 +254,13 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: ThemeHelper(context).backgroundColor,
       appBar: AppBar(
-        title: const Text('Settings'),
-        backgroundColor: Colors.white,
+        title: Text('settings'.tr),
+        backgroundColor: ThemeHelper(context).cardColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
-        titleTextStyle: const TextStyle(color: Colors.black87, fontSize: 18, fontWeight: FontWeight.w600),
+        iconTheme: IconThemeData(color: ThemeHelper(context).textColor),
+        titleTextStyle: TextStyle(color: ThemeHelper(context).textColor, fontSize: 18, fontWeight: FontWeight.w600),
       ),
       body: _isResetting
           ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const CircularProgressIndicator(), const SizedBox(height: 24), Text(_statusMessage, style: const TextStyle(fontSize: 16))]))
@@ -272,16 +273,16 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               final counts = snapshot.data ?? {};
               return Container(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.shade200)),
+                decoration: BoxDecoration(color: ThemeHelper(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: ThemeHelper(context).borderColor)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Database Overview', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: ThemeHelper(context).cardColor,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: ThemeHelper(context).borderColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,11 +324,11 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           const SizedBox(height: 32),
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.red.shade300)),
+            decoration: BoxDecoration(color: ThemeHelper(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.red.shade300)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Icon(Icons.warning, color: Colors.red.shade700), const SizedBox(width: 8), const Text('⚠️ TESTING ONLY', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.red))]),
+              Row(children: [Icon(Icons.warning, color: Colors.red.shade700), const SizedBox(width: 8), const Text('TESTING ONLY', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.red))]),
               const SizedBox(height: 8),
-              const Text('Remove before publishing!', style: TextStyle(color: Colors.grey)),
+              Text('Remove before publishing!', style: TextStyle(color: ThemeHelper(context).mutedTextColor)),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -343,13 +344,13 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.shade200)),
+            decoration: BoxDecoration(color: ThemeHelper(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: ThemeHelper(context).borderColor)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Admin Account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Text('Logged in as: ${FirebaseAuth.instance.currentUser?.email ?? "Admin"}', style: const TextStyle(fontSize: 14)),
               const SizedBox(height: 4),
-              Text('UID: ${FirebaseAuth.instance.currentUser?.uid ?? "N/A"}', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              Text('UID: ${FirebaseAuth.instance.currentUser?.uid ?? "N/A"}', style: TextStyle(fontSize: 12, color: ThemeHelper(context).mutedTextColor)),
             ]),
           ),
         ]),
@@ -366,7 +367,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           Icon(icon, color: color, size: 24),
           const SizedBox(height: 8),
           Text(count, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
-          Text(title, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          Text(title, style: TextStyle(fontSize: 12, color: ThemeHelper(context).mutedTextColor)),
         ]),
       ),
     );

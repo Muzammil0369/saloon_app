@@ -57,7 +57,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
               Obx(() => Text(
                 languageController.languageCode.value == 'ur'
                     ? 'گلیم بک میں خوش آمدید! ✨'
-                    : 'welcome_glambook'.tr,
+                    : 'welcome_salonify'.tr,
                 style: AppTextStyles.displayLarge.copyWith(color: theme.textColor),
               )),
               const SizedBox(height: 12),

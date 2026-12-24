@@ -407,7 +407,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       children: [
         Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primaryPink)),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        Text(label, style: TextStyle(fontSize: 12, color: ThemeHelper(context).mutedTextColor)),
       ],
     );
   }

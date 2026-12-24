@@ -218,7 +218,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                           child: Text(
-                            'Skip',
+                            'skip'.tr,
                             style: TextStyle(
                               color: theme.mutedTextColor,
                               fontWeight: FontWeight.w800,

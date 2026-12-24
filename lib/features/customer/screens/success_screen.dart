@@ -24,120 +24,137 @@ class SuccessScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.backgroundColor,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Spacer(),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 24),
 
-              // ── Success Icon ──
-              Container(
-                height: 120, width: 120,
-                decoration: BoxDecoration(
-                  color: AppColors.successBg,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.success.withValues(alpha: 0.2),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  size: 80,
-                  color: AppColors.success,
-                ),
-              ),
-
-              const SizedBox(height: 40),
-
-              // ── Message ──
-              Text(
-                'booking_success'.tr,
-                style: AppTextStyles.displayMedium.copyWith(
-                  color: theme.textColor,
-                  fontSize: 24,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'booking_success_desc'.tr,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: theme.mutedTextColor,
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 40),
-
-              // ── Info Card ──
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  borderRadius: BorderRadius.circular(AppRadius.xxl),
-                  border: Border.all(color: theme.borderColor),
-                ),
-                child: Column(
-                  children: [
-                    _infoRow(Icons.confirmation_num_outlined, 'booking_id'.tr, '#${bookingId.substring(0, 8)}', theme),
-                    const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
-                    _infoRow(Icons.calendar_today_rounded, 'date_time'.tr, dateTime, theme),
-                  ],
-                ),
-              ),
-
-              const Spacer(),
-
-              // ── Buttons ──
-              GestureDetector(
-                onTap: () {
-                  Get.offAll(() => const CustomerMainWrapper());
-                },
-                child: Container(
-                  height: 56,
-                  width: double.infinity,
+                // ── Success Icon ──
+                Container(
+                  height: 120,
+                  width: 120,
                   decoration: BoxDecoration(
-                    gradient: AppGradients.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.button),
+                    color: AppColors.successBg,
+                    shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primaryPink.withValues(alpha: 0.3),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
+                        color: AppColors.success.withValues(alpha: 0.2),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
                       ),
                     ],
                   ),
-                  child: Center(
-                    child: Text(
-                      'go_to_home'.tr,
-                      style: AppTextStyles.buttonText.copyWith(fontSize: 16),
+                  child: const Icon(
+                    Icons.check_circle_rounded,
+                    size: 80,
+                    color: AppColors.success,
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                // ── Message ──
+                Text(
+                  'booking_success'.tr,
+                  style: AppTextStyles.displayMedium.copyWith(
+                    color: theme.textColor,
+                    fontSize: 24,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'booking_success_desc'.tr,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: theme.mutedTextColor,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 40),
+
+                // ── Info Card ──
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: theme.cardColor,
+                    borderRadius: BorderRadius.circular(AppRadius.xxl),
+                    border: Border.all(color: theme.borderColor),
+                  ),
+                  child: Column(
+                    children: [
+                      _infoRow(
+                          Icons.confirmation_num_outlined,
+                          'booking_id'.tr,
+                          '#${bookingId.substring(0, bookingId.length < 8 ? bookingId.length : 8)}',
+                          theme),
+                      const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Divider()),
+                      _infoRow(Icons.calendar_today_rounded, 'date_time'.tr,
+                          dateTime, theme),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // ── Buttons ──
+                GestureDetector(
+                  onTap: () {
+                    Get.offAll(() => const CustomerMainWrapper());
+                  },
+                  child: Container(
+                    height: 56,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: AppGradients.primary,
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primaryPink.withValues(alpha: 0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        'go_to_home'.tr,
+                        style: AppTextStyles.buttonText.copyWith(fontSize: 16),
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
-            ],
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _infoRow(IconData icon, String label, String value, ThemeHelper theme) {
+  Widget _infoRow(
+      IconData icon, String label, String value, ThemeHelper theme) {
     return Row(
       children: [
         Icon(icon, size: 18, color: AppColors.primaryPink),
         const SizedBox(width: 12),
-        Text(label, style: AppTextStyles.bodySmall.copyWith(color: theme.mutedTextColor)),
-        const Spacer(),
-        Text(value, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold, color: theme.textColor)),
+        Flexible(
+            child: Text(label,
+                style: AppTextStyles.bodySmall
+                    .copyWith(color: theme.mutedTextColor))),
+        const SizedBox(width: 12),
+        Flexible(
+            child: Text(value,
+                style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.bold, color: theme.textColor))),
       ],
     );
   }

@@ -96,7 +96,7 @@ class _OwnerCoworkersScreenState extends State<OwnerCoworkersScreen> {
               const ProgressStepBar(totalSteps: 7, currentStep: 5),
               const SizedBox(height: 30),
 
-              Text('${'your_team'.tr} 👥',
+              Text('${'your_team'.tr}',
                   style: AppTextStyles.displayLarge.copyWith(fontSize: 25, color: theme.textColor)),
               const SizedBox(height: 8),
               Text('do_you_have_workers'.tr,
@@ -143,7 +143,7 @@ class _OwnerCoworkersScreenState extends State<OwnerCoworkersScreen> {
                                 children: [
                                   Text('work_alone'.tr,
                                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                                  Text('no_coworkers'.tr, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                  Text('no_coworkers'.tr, style: TextStyle(fontSize: 12, color: ThemeHelper(context).mutedTextColor)),
                                 ],
                               ),
                             ),
@@ -178,7 +178,7 @@ class _OwnerCoworkersScreenState extends State<OwnerCoworkersScreen> {
                                 children: [
                                   Text('have_coworkers'.tr,
                                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                                  Text('ustad_shagird'.tr, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                  Text('ustad_shagird'.tr, style: TextStyle(fontSize: 12, color: ThemeHelper(context).mutedTextColor)),
                                 ],
                               ),
                             ),

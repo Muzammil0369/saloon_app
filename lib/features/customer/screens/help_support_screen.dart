@@ -102,7 +102,7 @@ class HelpSupportScreen extends StatelessWidget {
                 Uri(
                   scheme: 'mailto',
                   path: _supportEmail,
-                  query: 'subject=Glambook Support Request',
+                  query: 'subject=Salonify Support Request',
                 ),
               ),
             ),

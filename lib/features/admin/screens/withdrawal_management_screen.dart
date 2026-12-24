@@ -78,7 +78,7 @@ class _WithdrawalManagementScreenState extends State<WithdrawalManagementScreen>
             const SizedBox(height: 16),
             Text('No withdrawal data available', style: const TextStyle(color: Colors.grey, fontSize: 16)),
             const SizedBox(height: 16),
-            ElevatedButton(onPressed: _fetchRequests, child: const Text('Retry')),
+            ElevatedButton(onPressed: _fetchRequests, child: Text('retry'.tr)),
           ],
         ),
       )
@@ -189,7 +189,7 @@ class _WithdrawalManagementScreenState extends State<WithdrawalManagementScreen>
                     child: ElevatedButton.icon(
                       onPressed: () => controller.processWithdrawal(docId, true),
                       icon: const Icon(Icons.check, size: 16, color: Colors.white),
-                      label: const Text('Approve', style: TextStyle(color: Colors.white, fontSize: 12)),
+                      label: Text('approve'.tr, style: TextStyle(color: Colors.white, fontSize: 12)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -202,7 +202,7 @@ class _WithdrawalManagementScreenState extends State<WithdrawalManagementScreen>
                     child: OutlinedButton.icon(
                       onPressed: () => controller.processWithdrawal(docId, false),
                       icon: const Icon(Icons.close, size: 16, color: Colors.red),
-                      label: const Text('Reject', style: TextStyle(color: Colors.red, fontSize: 12)),
+                      label: Text('reject'.tr, style: TextStyle(color: Colors.red, fontSize: 12)),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Colors.red),
                         padding: const EdgeInsets.symmetric(vertical: 8),

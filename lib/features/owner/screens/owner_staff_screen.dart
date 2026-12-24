@@ -229,12 +229,12 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
             _removeStaff(id, name);
           }
         },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'edit', child: Text('Edit')),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'edit', child: Text('urgent_edit'.tr)),
           PopupMenuItem(value: 'breaks', child: Text('Breaks')),
           PopupMenuItem(
             value: 'remove',
-            child: Text('Remove', style: TextStyle(color: Colors.red)),
+            child: Text('remove'.tr, style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -289,12 +289,12 @@ class _OwnerStaffScreenState extends State<OwnerStaffScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text('cancel'.tr),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove', style: TextStyle(color: Colors.white)),
+            child: Text('remove'.tr, style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -670,7 +670,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text('cancel'.tr),
         ),
         ElevatedButton(
           onPressed: () {
@@ -686,7 +686,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
               );
             }
           },
-          child: const Text('Save'),
+          child: Text('save'.tr),
         ),
       ],
     );
@@ -797,9 +797,9 @@ class _BreaksSheetState extends State<_BreaksSheet> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Fixed clock times. Customers cannot book during these.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: ThemeHelper(context).mutedTextColor),
             ),
             const SizedBox(height: 16),
             Flexible(
@@ -827,7 +827,7 @@ class _BreaksSheetState extends State<_BreaksSheet> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: Text('cancel'.tr),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -837,8 +837,8 @@ class _BreaksSheetState extends State<_BreaksSheet> {
                       backgroundColor: AppColors.primaryPink,
                     ),
                     onPressed: _save,
-                    child: const Text(
-                      'Save',
+                    child: Text(
+                      'save'.tr,
                       style: TextStyle(color: Colors.white),
                     ),
                   ),

@@ -1,3 +1,4 @@
+import 'package:saloon_app/core/theme/theme_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:saloon_app/core/theme/app_colors.dart';
@@ -88,7 +89,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: ThemeHelper(context).backgroundColor,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -96,7 +97,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             constraints: const BoxConstraints(maxWidth: 400),
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: ThemeHelper(context).cardColor,
               borderRadius: BorderRadius.circular(AppRadius.md),
               boxShadow: [
                 BoxShadow(
@@ -111,15 +112,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               children: [
                 const Icon(Icons.admin_panel_settings, size: 64, color: AppColors.primaryPink),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   "Admin Portal",
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: ThemeHelper(context).textColor),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   "Please sign in to manage Salonify",
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey[600]),
+                  style: TextStyle(color: ThemeHelper(context).mutedTextColor),
                 ),
                 const SizedBox(height: 32),
                 TextField(
@@ -130,6 +131,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     prefixIcon: const Icon(Icons.email_outlined),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      borderSide: BorderSide(color: ThemeHelper(context).borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      borderSide: const BorderSide(color: AppColors.primaryPink, width: 2),
                     ),
                   ),
                 ),
@@ -142,6 +151,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     prefixIcon: const Icon(Icons.lock_outline),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      borderSide: BorderSide(color: ThemeHelper(context).borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      borderSide: const BorderSide(color: AppColors.primaryPink, width: 2),
                     ),
                   ),
                 ),
@@ -160,7 +177,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     ),
                     child: _isLoading
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                        : const Text("Login to Dashboard", style: TextStyle(fontWeight: FontWeight.bold)),
+                        : const Text("Log in to the dashboard", style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],

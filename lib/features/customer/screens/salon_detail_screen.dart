@@ -117,8 +117,8 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
   Widget _buildImage(String? url, {double? width, double? height, BoxFit fit = BoxFit.cover}) {
     if (url == null || url.isEmpty) {
       return Container(
-        color: Colors.grey[200],
-        child: const Icon(Icons.store, size: 80, color: Colors.white54),
+        color: ThemeHelper(context).surfaceColor,
+        child: Icon(Icons.store, size: 80, color: ThemeHelper(context).mutedTextColor),
       );
     }
 
@@ -133,7 +133,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
         );
       } catch (e) {
         return Container(
-          color: Colors.grey[200],
+          color: ThemeHelper(context).surfaceColor,
           child: const Icon(Icons.broken_image, color: Colors.grey),
         );
       }
@@ -145,7 +145,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
       height: height,
       fit: fit,
       placeholder: (context, url) => Container(
-        color: Colors.grey[200],
+        color: ThemeHelper(context).surfaceColor,
         child: const Center(
           child: CircularProgressIndicator(
             strokeWidth: 2,
@@ -154,7 +154,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
         ),
       ),
       errorWidget: (context, url, error) => Container(
-        color: Colors.grey[200],
+        color: ThemeHelper(context).surfaceColor,
         child: const Icon(Icons.broken_image, color: Colors.grey),
       ),
     );

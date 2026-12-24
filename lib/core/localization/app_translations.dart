@@ -4,6 +4,36 @@ class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
     'en': {
+      // Previously missing UI translations.
+      'hide_password': 'Hide password',
+      'show_password': 'Show password',
+      'failed_pick_image': 'Could not select the image.',
+      'warning': 'Warning',
+      'Confirm Password': 'Confirm Password',
+      'Re-Enter Password': 'Re-enter Password',
+      ' and ': ' and ',
+      'subtotal': 'Subtotal',
+      'discount': 'Discount',
+      'no_favourites': 'No favourites yet',
+      'services_still_loading': 'Services are still loading.',
+      'offer_services_unavailable': 'Offer services are unavailable.',
+      'booking_success_desc': 'Your booking has been submitted successfully.',
+      'booking_confirmed': 'Booking confirmed.',
+      'booking_rejected': 'Booking rejected.',
+      'image_uploaded': 'Image uploaded.',
+      'confirm_delete_image': 'Are you sure you want to delete this image?',
+      'delete': 'Delete',
+      'image_deleted': 'Image deleted.',
+      'failed_delete_image': 'Could not delete the image.',
+      'logo_updated': 'Logo updated.',
+      'photo': 'Photo',
+      'logo': 'Logo',
+      'uploading_image': 'Uploading image...',
+      'payment_qr_removed': 'Payment QR code removed.',
+      'services_updated': 'Services updated.',
+      'failed_save_services': 'Could not save services.',
+      'add_service': 'Add Service',
+      'no_services_added': 'No services added yet.',
       // Auth
       'welcome_back': 'Welcome Back',
       'sign_in_to_continue': 'Sign in to continue',
@@ -17,7 +47,7 @@ class AppTranslations extends Translations {
       'forgot_password': 'Forgot Password?',
       'no_account': "Don't have an account?",
       'already_have_account': 'Already have an account?',
-      'welcome_glambook': 'Welcome to Salonify! ✨',
+      'welcome_salonify': 'Welcome to Salonify! ',
       'choose_app_usage': 'Choose how you want to use the app',
       'please_enter_email_password': 'Please enter email and password',
       'login_failed': 'Login Failed',
@@ -164,7 +194,7 @@ class AppTranslations extends Translations {
 
       // Admin
       'admin_panel': 'Admin Panel',
-      'admin_dashboard': 'Saloon Admin Dashboard',
+      'admin_dashboard': 'Salon Admin Dashboard',
       'user_management': 'User Management',
       'salon_verification': 'Salon Verification',
       'or': 'or',
@@ -327,7 +357,7 @@ class AppTranslations extends Translations {
       'onboarding_desc3': 'Pay via EasyPaisa, JazzCash or cash.\nSafe, simple, and secure.',
 
       // Email Verification
-      'verify_email': 'Verify Your Email 📧',
+      'verify_email': 'Verify Your Email',
       'verification_sent': 'We sent a verification link to',
       'instruction_1': 'Open your email inbox',
       'instruction_2': 'Find the email from Salonify',
@@ -336,7 +366,7 @@ class AppTranslations extends Translations {
       'waiting_verification': 'Waiting for verification...',
       'resend_email': 'Resend Verification Email',
       'use_different_email': 'Use a different email',
-      'email_verified': 'Email Verified! 🎉',
+      'email_verified': 'Email Verified!',
 
       // Owner Registration
       'salon_info': 'Salon Info',
@@ -751,6 +781,36 @@ class AppTranslations extends Translations {
       'at': 'at',
     },
     'ur': {
+      // New wording needs native review.
+      'hide_password': 'پاس ورڈ چھپائیں',
+      'show_password': 'پاس ورڈ دکھائیں',
+      'failed_pick_image': 'تصویر منتخب نہیں ہو سکی۔',
+      'warning': 'انتباہ',
+      'Confirm Password': 'پاس ورڈ کی تصدیق کریں',
+      'Re-Enter Password': 'پاس ورڈ دوبارہ درج کریں',
+      ' and ': ' اور ',
+      'subtotal': 'ذیلی کل',
+      'discount': 'رعایت',
+      'no_favourites': 'ابھی کوئی پسندیدہ نہیں',
+      'services_still_loading': 'سروسز ابھی لوڈ ہو رہی ہیں۔',
+      'offer_services_unavailable': 'پیشکش کی سروسز دستیاب نہیں ہیں۔',
+      'booking_success_desc': 'آپ کی بکنگ کامیابی سے جمع ہو گئی ہے۔',
+      'booking_confirmed': 'بکنگ کی تصدیق ہو گئی ہے۔',
+      'booking_rejected': 'بکنگ مسترد کر دی گئی ہے۔',
+      'image_uploaded': 'تصویر اپ لوڈ ہو گئی ہے۔',
+      'confirm_delete_image': 'کیا آپ واقعی یہ تصویر حذف کرنا چاہتے ہیں؟',
+      'delete': 'حذف کریں',
+      'image_deleted': 'تصویر حذف ہو گئی ہے۔',
+      'failed_delete_image': 'تصویر حذف نہیں ہو سکی۔',
+      'logo_updated': 'لوگو اپ ڈیٹ ہو گیا ہے۔',
+      'photo': 'تصویر',
+      'logo': 'لوگو',
+      'uploading_image': 'تصویر اپ لوڈ ہو رہی ہے...',
+      'payment_qr_removed': 'ادائیگی کا کیو آر کوڈ ہٹا دیا گیا ہے۔',
+      'services_updated': 'سروسز اپ ڈیٹ ہو گئی ہیں۔',
+      'failed_save_services': 'سروسز محفوظ نہیں ہو سکیں۔',
+      'add_service': 'سروس شامل کریں',
+      'no_services_added': 'ابھی کوئی سروس شامل نہیں کی گئی۔',
       // Auth
       'welcome_back': 'خوش آمدید',
       'sign_in_to_continue': 'جاری رکھنے کے لیے سائن ان کریں',
@@ -764,7 +824,7 @@ class AppTranslations extends Translations {
       'forgot_password': 'پاس ورڈ بھول گئے؟',
       'no_account': 'اکاؤنٹ نہیں ہے؟',
       'already_have_account': 'پہلے سے اکاؤنٹ ہے؟',
-      'welcome_glambook': 'Salonify میں خوش آمدید! ✨',
+      'welcome_salonify': 'Salonify میں خوش آمدید! ',
       'choose_app_usage': 'منتخب کریں کہ آپ ایپ کو کیسے استعمال کرنا چاہتے ہیں',
       'please_enter_email_password': 'براہ کرم ای میل اور پاس ورڈ درج کریں',
       'login_failed': 'لاگ ان ناکام',
@@ -995,9 +1055,9 @@ class AppTranslations extends Translations {
       'passwords_match': 'پاس ورڈز مماثل ہیں',
 
       // Greetings
-      'good_morning': 'صبح بخیر 🌅',
+      'good_morning': 'صبح بخیر',
       'good_afternoon': 'دوپہر بخیر ☀️',
-      'good_evening': 'شام بخیر 🌙',
+      'good_evening': 'شام بخیر',
       'search_hint': 'سیلون، اسٹائلسٹ تلاش کریں...',
       'categories': 'اقسام',
       'see_all': 'سب دیکھیں',
@@ -1074,7 +1134,7 @@ class AppTranslations extends Translations {
       'onboarding_desc3': 'ایزی پیسہ، جاز کیش یا نقد کے ذریعے ادائیگی کریں۔\nمحفوظ، آسان اور پُرامن۔',
 
       // Email Verification
-      'verify_email': 'اپنا ای میل تصدیق کریں 📧',
+      'verify_email': 'اپنا ای میل تصدیق کریں',
       'verification_sent': 'ہم نے تصدیقی لنک بھیج دیا ہے',
       'instruction_1': 'اپنا ای میل ان باکس کھولیں',
       'instruction_2': 'گلیم بک سے ای میل تلاش کریں',
@@ -1083,7 +1143,7 @@ class AppTranslations extends Translations {
       'waiting_verification': 'تصدیق کا انتظار...',
       'resend_email': 'تصدیقی ای میل دوبارہ بھیجیں',
       'use_different_email': 'مختلف ای میل استعمال کریں',
-      'email_verified': 'ای میل تصدیق شدہ! 🎉',
+      'email_verified': 'ای میل تصدیق شدہ!',
 
       // Owner Registration
       'salon_info': 'سیلون کی معلومات',

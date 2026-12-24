@@ -186,7 +186,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('👤 ACTION BY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.blue)),
+                const Text('ACTION BY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.blue)),
                 const SizedBox(height: 8),
                 _infoRow('Name', adminName),
                 if (adminEmail.isNotEmpty) _infoRow('Email', adminEmail),
@@ -207,7 +207,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('🎯 TARGET', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.orange)),
+                  const Text('TARGET', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.orange)),
                   const SizedBox(height: 8),
                   if (shopName.isNotEmpty) _infoRow('Shop', shopName),
                   if (targetId.isNotEmpty) _infoRow('Target ID', targetId),
@@ -228,7 +228,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('📝 REASON', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red)),
+                  const Text('REASON', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red)),
                   const SizedBox(height: 4),
                   Text(reason, style: const TextStyle(fontSize: 13)),
                 ],
@@ -248,7 +248,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('📊 STATISTICS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.purple)),
+                  const Text('STATISTICS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.purple)),
                   const SizedBox(height: 8),
                   if (stats['usersBefore'] != null)
                     _infoRow('Users', '${stats['usersBefore']} → ${stats['after']?['usersAfter'] ?? 'N/A'}'),

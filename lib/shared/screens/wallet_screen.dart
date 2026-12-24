@@ -47,7 +47,7 @@
 //                   ),
 //                   child: Column(
 //                     children: [
-//                       const Text('Available Balance', style: TextStyle(color: Colors.white70, fontSize: 14)),
+//                       Text('available_balance'.tr, style: TextStyle(color: Colors.white70, fontSize: 14)),
 //                       const SizedBox(height: 8),
 //                       Text('Rs. ${balance.toStringAsFixed(0)}',
 //                           style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),

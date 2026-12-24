@@ -85,7 +85,7 @@ class _OwnerDocumentsScreenState extends State<OwnerDocumentsScreen> {
               const ProgressStepBar(totalSteps: 7, currentStep: 6),
               const SizedBox(height: 30),
 
-              Text('${'legal_documents'.tr} 📄',
+              Text('${'legal_documents'.tr}',
                 style: AppTextStyles.displayLarge.copyWith(fontSize: 25, color: theme.textColor),
               ),
               const SizedBox(height: 8),
@@ -261,7 +261,7 @@ class _OwnerDocumentsScreenState extends State<OwnerDocumentsScreen> {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                    Text(subtitle, style: TextStyle(fontSize: 11, color: ThemeHelper(context).mutedTextColor)),
                   ],
                 ),
               ),
@@ -307,9 +307,9 @@ class _OwnerDocumentsScreenState extends State<OwnerDocumentsScreen> {
                 height: 120,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+                  color: ThemeHelper(context).surfaceColor,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+                  border: Border.all(color: ThemeHelper(context).borderColor, style: BorderStyle.solid),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -317,7 +317,7 @@ class _OwnerDocumentsScreenState extends State<OwnerDocumentsScreen> {
                     Icon(Icons.cloud_upload_outlined, size: 32, color: AppColors.primaryPink),
                     const SizedBox(height: 8),
                     Text('tap_to_upload'.tr, style: TextStyle(fontSize: 13, color: AppColors.primaryPink, fontWeight: FontWeight.w600)),
-                    Text(isRequired ? 'required'.tr : 'optional'.tr, style: TextStyle(fontSize: 10, color: Colors.grey)),
+                    Text(isRequired ? 'required'.tr : 'optional'.tr, style: TextStyle(fontSize: 10, color: ThemeHelper(context).mutedTextColor)),
                   ],
                 ),
               ),
@@ -345,12 +345,12 @@ class _OwnerDocumentsScreenState extends State<OwnerDocumentsScreen> {
               const SizedBox(width: 4),
               const Text('*', style: TextStyle(color: Colors.red, fontSize: 14)),
               const SizedBox(width: 8),
-              Text('${_salonPhotos.length}/10', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+              Text('${_salonPhotos.length}/10', style: TextStyle(fontSize: 12, color: ThemeHelper(context).mutedTextColor)),
             ],
           ),
           const SizedBox(height: 4),
           Text('upload_salon_desc'.tr,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+              style: TextStyle(fontSize: 11, color: ThemeHelper(context).mutedTextColor)),
           const SizedBox(height: 12),
 
           Wrap(
@@ -396,9 +396,9 @@ class _OwnerDocumentsScreenState extends State<OwnerDocumentsScreen> {
                   child: Container(
                     width: 100, height: 100,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
+                      color: ThemeHelper(context).surfaceColor,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+                      border: Border.all(color: ThemeHelper(context).borderColor, style: BorderStyle.solid),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,

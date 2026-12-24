@@ -292,13 +292,13 @@ class _OwnerGalleryManagementScreenState extends State<OwnerGalleryManagementScr
                                   width: double.infinity,
                                   height: double.infinity,
                                   placeholder: (context, url) => Container(
-                                    color: Colors.grey[200],
+                                    color: ThemeHelper(context).surfaceColor,
                                     child: const Center(
                                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryPink),
                                     ),
                                   ),
                                   errorWidget: (context, url, error) => Container(
-                                    color: Colors.grey[200],
+                                    color: ThemeHelper(context).surfaceColor,
                                     child: const Icon(Icons.broken_image, color: Colors.grey, size: 40),
                                   ),
                                 )

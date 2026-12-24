@@ -127,7 +127,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
               const ProgressStepBar(totalSteps: 7, currentStep: 1),
               const SizedBox(height: 30),
 
-              Text('${'register_salon'.tr} 🏪',
+              Text('${'register_salon'.tr}',
                 style: AppTextStyles.displayLarge.copyWith(fontSize: 26, color: theme.textColor),
               ),
               const SizedBox(height: 8),
@@ -141,7 +141,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _emailController,
-                hintText: 'name@example.com',
+                hintText: 'email_placeholder'.tr,
                 keyboardType: TextInputType.emailAddress,
                 prefixIcon: Icons.email_outlined,
               ),
