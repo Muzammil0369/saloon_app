@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "324975557388-f202p296e6m7eaedifluovh0o4dvmjcm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mzappstudio.salonify",
+            "certificate_hash": "e9e278e389966e54f3f3db0ddfb0d69bc04ef036"
+          }
+        },
+        {
           "client_id": "324975557388-vsd2gmamok7rfukontojf54kcga59500.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

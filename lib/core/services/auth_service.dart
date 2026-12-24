@@ -346,6 +346,7 @@ class AuthService extends GetxService {
           error = 'No internet connection';
           break;
         default:
+          debugPrint('Google sign-in FirebaseAuthException: ${e.code} ${e.message}');
           error = 'Google sign-in failed. Please try again.';
       }
       return GoogleAuthResult(error: error);
