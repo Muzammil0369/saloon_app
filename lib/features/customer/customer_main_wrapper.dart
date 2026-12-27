@@ -10,6 +10,7 @@ import 'package:saloon_app/features/customer/screens/my_bookings_screen.dart';
 
 import '../../core/controllers/language_controller.dart';
 import '../../core/controllers/salon_controller.dart';
+import '../auth/auth_gate.dart';
 
 class CustomerMainWrapper extends StatefulWidget {
   final int initialIndex;
@@ -174,7 +175,10 @@ class _SignInPrompt extends StatelessWidget {
             Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
             const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: () => Get.to<bool>(() => const LoginScreen(returnForResult: true)),
+              onPressed: () async {
+                final ok = await Get.to<bool>(() => const LoginScreen(returnForResult: true));
+                if (ok == true) Get.offAll(() => const AuthGate());
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryPink,
                 foregroundColor: Colors.white,
