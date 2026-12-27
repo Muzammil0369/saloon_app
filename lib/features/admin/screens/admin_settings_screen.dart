@@ -15,28 +15,9 @@ class AdminSettingsScreen extends StatefulWidget {
 }
 
 class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
-  bool _isResetting = false;
-  String _statusMessage = '';
-
   Future<int> _countCollection(String collection) async {
     final snapshot = await FirebaseFirestore.instance.collection(collection).get();
     return snapshot.docs.length;
-  }
-
-  Future<Map<String, String>> _getCurrentAdminInfo() async {
-    final user = FirebaseAuth.instance.currentUser;
-    final userId = user?.uid ?? 'unknown';
-    final userEmail = user?.email ?? 'unknown';
-
-    String userName = 'Unknown Admin';
-    try {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(userId).get();
-      if (doc.exists) {
-        userName = doc.data()?['name'] ?? doc.data()?['fullName'] ?? userEmail;
-      }
-    } catch (_) {}
-
-    return {'id': userId, 'name': userName, 'email': userEmail};
   }
 
   void _refreshDashboardStats() {
@@ -80,9 +61,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
         iconTheme: IconThemeData(color: ThemeHelper(context).textColor),
         titleTextStyle: TextStyle(color: ThemeHelper(context).textColor, fontSize: 18, fontWeight: FontWeight.w600),
       ),
-      body: _isResetting
-          ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const CircularProgressIndicator(), const SizedBox(height: 24), Text(_statusMessage, style: const TextStyle(fontSize: 16))]))
-          : SingleChildScrollView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           FutureBuilder<Map<String, int>>(
