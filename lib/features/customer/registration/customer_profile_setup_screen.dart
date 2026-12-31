@@ -1,6 +1,6 @@
 // lib/features/customer/registration/customer_profile_setup_screen.dart
 import 'package:saloon_app/core/services/media_upload_service.dart';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -24,7 +24,8 @@ class CustomerProfileSetupScreen extends StatefulWidget {
 class _CustomerProfileSetupScreenState extends State<CustomerProfileSetupScreen> {
   final TextEditingController _nameController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
-  File? _profileImage;
+  XFile? _profileImage;
+  Uint8List? _previewBytes;
   bool _isLoading = false;
   bool _isUploading = false;
 
@@ -72,7 +73,11 @@ class _CustomerProfileSetupScreenState extends State<CustomerProfileSetupScreen>
         maxHeight: 500,
       );
       if (image != null) {
-        setState(() => _profileImage = File(image.path));
+        final bytes = await image.readAsBytes();
+        setState(() {
+          _profileImage = image;
+          _previewBytes = bytes;
+        });
       }
     } catch (e) {
       Get.snackbar('error'.tr, 'failed_pick_image'.tr);
@@ -86,7 +91,7 @@ class _CustomerProfileSetupScreenState extends State<CustomerProfileSetupScreen>
 
     setState(() => _isUploading = true);
     try {
-      final result = await MediaUploadService.uploadFile(File(_profileImage!.path), kind: 'avatar');
+      final result = await MediaUploadService.uploadFile(_profileImage!, kind: 'avatar');
       return result.url;
     } catch (e) {
       debugPrint('Avatar upload failed: $e');
@@ -184,7 +189,7 @@ class _CustomerProfileSetupScreenState extends State<CustomerProfileSetupScreen>
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.primaryPink, width: 3),
                           image: _profileImage != null
-                              ? DecorationImage(image: FileImage(_profileImage!), fit: BoxFit.cover)
+                              ? DecorationImage(image: MemoryImage(_previewBytes!), fit: BoxFit.cover)
                               : null,
                         ),
                         child: _profileImage == null

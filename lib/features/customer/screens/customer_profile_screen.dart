@@ -110,14 +110,14 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         maxHeight: 500,
       );
       if (image != null) {
-        await _uploadToCloudinary(File(image.path));
+        await _uploadToCloudinary(image);
       }
     } catch (e) {
       Get.snackbar('error'.tr, 'failed_pick_image'.tr);
     }
   }
 
-  Future<void> _uploadToCloudinary(File imageFile) async {
+  Future<void> _uploadToCloudinary(XFile imageFile) async {
     setState(() => _isUploading = true);
     try {
       final result = await MediaUploadService.uploadFile(imageFile, kind: 'avatar');

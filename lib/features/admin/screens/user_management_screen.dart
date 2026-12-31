@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'shop_details_screen.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -458,7 +459,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   Container(
                     width: 44, height: 44,
                     decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12)),
-                    child: Center(child: Text(_initial(name.toString()), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue))),
+                    child: _avatarChild(data['profileImage'], _initial(name.toString()), Colors.blue),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -534,41 +535,48 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 50, height: 50,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(colors: isActive ? [Colors.blue.shade400, Colors.blue.shade600] : [Colors.orange.shade400, Colors.orange.shade600]),
-                            borderRadius: BorderRadius.circular(14),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => ShopDetailsScreen(ownerId: userId)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 50, height: 50,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(colors: isActive ? [Colors.blue.shade400, Colors.blue.shade600] : [Colors.orange.shade400, Colors.orange.shade600]),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: _shopImage(data),
                           ),
-                          child: const Icon(Icons.store, color: Colors.white, size: 26),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(shopName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-                            Text('Owner: $ownerName', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
-                            const SizedBox(height: 4),
-                            Row(children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: isActive ? Colors.green.shade50 : Colors.orange.shade50,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: isActive ? Colors.green.shade200 : Colors.orange.shade200),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(shopName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                              Text('Owner: $ownerName', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                              const SizedBox(height: 4),
+                              Row(children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: isActive ? Colors.green.shade50 : Colors.orange.shade50,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: isActive ? Colors.green.shade200 : Colors.orange.shade200),
+                                  ),
+                                  child: Text(isActive ? '● Active' : '● Suspended',
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isActive ? Colors.green.shade700 : Colors.orange.shade700)),
                                 ),
-                                child: Text(isActive ? '● Active' : '● Suspended',
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isActive ? Colors.green.shade700 : Colors.orange.shade700)),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(Icons.calendar_today, size: 12, color: Colors.grey.shade500),
-                              const SizedBox(width: 4),
-                              Text('$totalBookings bookings', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                                const SizedBox(width: 8),
+                                Icon(Icons.calendar_today, size: 12, color: Colors.grey.shade500),
+                                const SizedBox(width: 4),
+                                Text('$totalBookings bookings', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                              ]),
                             ]),
-                          ]),
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                     if (!isActive && suspendedReason != null) ...[
                       const SizedBox(height: 12),
@@ -691,6 +699,40 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           },
         );
       },
+    );
+  }
+
+  ImageProvider? _imageProvider(dynamic url) {
+    final s = url?.toString() ?? '';
+    if (s.startsWith('http')) return NetworkImage(s);
+    return null;
+  }
+
+  Widget _avatarChild(dynamic url, String initial, MaterialColor color) {
+    final provider = _imageProvider(url);
+    if (provider == null) {
+      return Center(
+        child: Text(initial, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image(image: provider, width: 44, height: 44, fit: BoxFit.cover),
+    );
+  }
+
+  Widget _shopImage(Map<String, dynamic> data) {
+    final photos = data['salonPhotos'];
+    final url = data['logo'] ??
+        data['ownerProfileImage'] ??
+        (photos is List && photos.isNotEmpty ? photos.first : null);
+    final provider = _imageProvider(url);
+    if (provider == null) {
+      return const Icon(Icons.store, color: Colors.white, size: 26);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image(image: provider, width: 50, height: 50, fit: BoxFit.cover),
     );
   }
 

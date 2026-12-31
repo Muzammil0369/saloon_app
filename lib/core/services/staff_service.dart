@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:saloon_app/core/services/media_upload_service.dart';
 
@@ -44,7 +44,7 @@ class StaffService {
     required String name,
     required String fatherName,
     required String cnic,
-    File? photo,
+    XFile? photo,
   }) async {
     final photoUrl = photo == null
         ? ''
@@ -71,7 +71,7 @@ class StaffService {
     required String name,
     required String fatherName,
     required String cnic,
-    File? newPhoto,
+    XFile? newPhoto,
   }) async {
     final newPhotoUrl = newPhoto == null
         ? null

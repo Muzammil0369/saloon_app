@@ -1,11 +1,11 @@
 {
-    "name": "saloon_app",
-    "short_name": "saloon_app",
+    "name": "Salonify",
+    "short_name": "Salonify",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#A0204A",
+    "theme_color": "#A0204A",
+    "description": "Salonify salon booking app",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

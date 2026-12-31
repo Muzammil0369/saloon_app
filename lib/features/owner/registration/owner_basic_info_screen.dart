@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
@@ -294,6 +296,7 @@ class _OwnerBasicInfoScreenState extends State<OwnerBasicInfoScreen> {
                               setState(() => _selectedLocation = pos);
                               _mapController?.animateCamera(CameraUpdate.newLatLng(pos));
                             },
+                            gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())},
                             zoomControlsEnabled: true,
                             zoomGesturesEnabled: true,
                             scrollGesturesEnabled: true,
@@ -313,6 +316,7 @@ class _OwnerBasicInfoScreenState extends State<OwnerBasicInfoScreen> {
                         ),
                       ),
                       const SizedBox(height: 40),
+
 
                       AppButton(
                         label: 'save_next'.tr,

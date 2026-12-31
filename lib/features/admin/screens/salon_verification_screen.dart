@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:saloon_app/features/admin/theme/admin_colors.dart';
 import 'package:saloon_app/features/admin/controllers/admin_controller.dart';
 import 'package:saloon_app/features/admin/widgets/admin_scaffold.dart';
+import 'package:saloon_app/core/services/media_upload_service.dart';
 
 class SalonVerificationScreen extends StatelessWidget {
   const SalonVerificationScreen({super.key});
@@ -62,6 +65,24 @@ class SalonVerificationScreen extends StatelessWidget {
         width: width, height: height,
         color: Colors.grey.shade200,
         child: Icon(Icons.image, size: (width ?? 40) * 0.5, color: Colors.grey),
+      );
+    }
+
+    // Private documents are stored as storage paths: fetch a short-lived signed link.
+    if (!imagePath.startsWith('http') && !imagePath.startsWith('data:image')) {
+      return FutureBuilder<String>(
+        future: MediaUploadService.signedUrlFor(imagePath),
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return Container(width: width, height: height, color: Colors.grey.shade200,
+                child: const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))));
+          }
+          if (snap.hasError || snap.data == null) {
+            return Container(width: width, height: height, color: Colors.grey.shade200, child: const Icon(Icons.broken_image, color: Colors.grey));
+          }
+          return Image.network(snap.data!, width: width, height: height, fit: fit,
+              errorBuilder: (c, e, s) => Container(width: width, height: height, color: Colors.grey.shade200, child: const Icon(Icons.broken_image, color: Colors.grey)));
+        },
       );
     }
 
@@ -322,6 +343,38 @@ class SalonVerificationScreen extends StatelessWidget {
           const Divider(),
           const SizedBox(height: 12),
 
+          if ((data['docFix'] as Map?)?['status'] == 'resubmitted') ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+              child: const Text(
+                'The owner has re-uploaded the requested documents. Please review them.',
+                style: TextStyle(fontSize: 13),
+              ),
+            ),
+          ],
+
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _requestDocuments(context, docId),
+              icon: const Icon(Icons.upload_file),
+              label: const Text('Ask owner to re-upload documents'),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _sendOwnerMessage(context, docId),
+              icon: const Icon(Icons.mail_outline),
+              label: const Text('Message owner'),
+            ),
+          ),
+          const SizedBox(height: 12),
           // ── APPROVE / REJECT ──
           Row(
             children: [
@@ -347,6 +400,157 @@ class SalonVerificationScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static const _documentFixUrl = 'https://rzypfwjhngpwlxfbxtcg.supabase.co/functions/v1/document-fix';
+
+  // Document key (as stored in the app) -> label shown to the admin.
+  static const _fixDocs = {
+    'cnicFront': 'CNIC front',
+    'cnicBack': 'CNIC back',
+    'shopLicense': 'Shop licence',
+  };
+
+  Future<void> _requestDocuments(BuildContext context, String ownerId) async {
+    final selected = <String>{};
+    final reasonCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Ask owner to re-upload'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Choose the documents', style: TextStyle(fontWeight: FontWeight.w600)),
+                ..._fixDocs.entries.map((e) => CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(e.value),
+                  value: selected.contains(e.key),
+                  onChanged: (v) {
+                    setDialogState(() {
+                      if (v == true) {
+                        selected.add(e.key);
+                      } else {
+                        selected.remove(e.key);
+                      }
+                    });
+                  },
+                )),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reasonCtrl,
+                  maxLines: 3,
+                  maxLength: 300,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason (the owner will see this)',
+                    hintText: 'e.g. The CNIC photo is blurry. Please take a clearer one.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: const Text('Send link'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final reason = reasonCtrl.text.trim();
+    final docs = selected.toList();
+    reasonCtrl.dispose();
+
+    if (confirmed != true) return;
+    if (reason.isEmpty) {
+      Get.snackbar('Missing reason', 'Write a reason for the owner.');
+      return;
+    }
+
+    try {
+      final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+      final res = await http.post(
+        Uri.parse(_documentFixUrl),
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+        body: jsonEncode({'action': 'request', 'ownerId': ownerId, 'docs': docs, 'reason': reason}),
+      );
+      if (res.statusCode == 200) {
+        Get.snackbar('Sent', 'The owner has been emailed a link to upload the documents.');
+      } else {
+        final body = jsonDecode(res.body) as Map<String, dynamic>;
+        Get.snackbar('Not sent', 'Error: ${body['error'] ?? 'http_${res.statusCode}'}');
+      }
+    } catch (e) {
+      Get.snackbar('Not sent', 'Network error. Please try again.');
+    }
+  }
+
+  Future<void> _sendOwnerMessage(BuildContext context, String ownerId) async {
+    final subjectCtrl = TextEditingController(text: 'Action needed on your Salonify registration');
+    final messageCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Message owner'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: subjectCtrl, decoration: const InputDecoration(labelText: 'Subject')),
+              const SizedBox(height: 12),
+              TextField(
+                controller: messageCtrl,
+                maxLines: 5,
+                decoration: const InputDecoration(
+                  labelText: 'Message',
+                  hintText: 'e.g. Your CNIC photo is blurry. Please upload it again in the app.',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send')),
+        ],
+      ),
+    );
+    final subject = subjectCtrl.text.trim();
+    final message = messageCtrl.text.trim();
+    subjectCtrl.dispose();
+    messageCtrl.dispose();
+
+    if (confirmed != true) return;
+    if (subject.isEmpty || message.isEmpty) {
+      Get.snackbar('Missing text', 'Write a subject and a message.');
+      return;
+    }
+
+    try {
+      final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+      final res = await http.post(
+        Uri.parse('https://rzypfwjhngpwlxfbxtcg.supabase.co/functions/v1/send-owner-message'),
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+        body: jsonEncode({'ownerId': ownerId, 'subject': subject, 'message': message}),
+      );
+      if (res.statusCode == 200) {
+        Get.snackbar('Sent', 'The owner has been emailed.');
+      } else {
+        final body = jsonDecode(res.body) as Map<String, dynamic>;
+        Get.snackbar('Not sent', 'Error: ${body['error'] ?? 'http_${res.statusCode}'}');
+      }
+    } catch (e) {
+      Get.snackbar('Not sent', 'Network error. Please try again.');
+    }
   }
 
   Widget _sectionTitle(String title) => Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700));

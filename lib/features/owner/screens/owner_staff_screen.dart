@@ -1,6 +1,6 @@
 // lib/features/owner/screens/owner_staff_screen.dart
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -573,7 +573,7 @@ class _WorkerFormResult {
   final String name;
   final String fatherName;
   final String cnic;
-  final File? photo;
+  final XFile? photo;
   const _WorkerFormResult({
     required this.name,
     required this.fatherName,
@@ -606,7 +606,8 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
   TextEditingController(text: widget.fatherName);
   late final TextEditingController _cnic =
   TextEditingController(text: widget.cnic);
-  File? _photo;
+  XFile? _photo;
+  Uint8List? _previewBytes;
 
   @override
   void dispose() {
@@ -623,7 +624,13 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
       maxWidth: 500,
       maxHeight: 500,
     );
-    if (x != null) setState(() => _photo = File(x.path));
+    if (x != null) {
+      final bytes = await x.readAsBytes();
+      setState(() {
+        _photo = x;
+        _previewBytes = bytes;
+      });
+    }
   }
 
   String? _required(String? v) =>
@@ -643,7 +650,7 @@ class _WorkerFormDialogState extends State<_WorkerFormDialog> {
                 onTap: _pickPhoto,
                 child: CircleAvatar(
                   radius: 36,
-                  backgroundImage: _photo != null ? FileImage(_photo!) : null,
+                  backgroundImage: _previewBytes != null ? MemoryImage(_previewBytes!) : null,
                   child: _photo == null ? const Icon(Icons.camera_alt) : null,
                 ),
               ),
@@ -901,6 +908,3 @@ class _BreaksSheetState extends State<_BreaksSheet> {
     );
   }
 }
-
-
-

@@ -1,11 +1,12 @@
 // lib/core/services/media_upload_service.dart
 // Uploads images through the Supabase `upload-media` Edge Function.
-// Uses only dart:io and firebase_auth (no new packages).
+// Works on Android, iOS and web (uses XFile from image_picker, not dart:io File).
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class MediaUploadException implements Exception {
   final String code; // e.g. 'unauthenticated', 'too_large', 'network'
@@ -37,20 +38,22 @@ class MediaUploadService {
 
   /// Uploads an image. Returns a public URL for public kinds, or a path only
   /// for private kinds. Store the result in Firestore, never the image itself.
-  static Future<MediaUploadResult> uploadFile(File file, {required String kind}) async {
+  static Future<MediaUploadResult> uploadFile(XFile file, {required String kind}) async {
     if (!publicKinds.contains(kind) && !privateKinds.contains(kind)) {
       throw MediaUploadException('bad_kind');
     }
-    final mime = _mimeFor(file.path);
-    final size = await file.length();
-    if (size > _maxBytes) throw MediaUploadException('too_large');
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) throw MediaUploadException('empty');
+    if (bytes.length > _maxBytes) throw MediaUploadException('too_large');
 
-    final b64 = base64Encode(await file.readAsBytes());
+    final mime = _mimeFromBytes(bytes);
+    if (mime == null) throw MediaUploadException('bad_type');
+
     final res = await _call({
       'action': 'upload',
       'kind': kind,
       'contentType': mime,
-      'data': b64,
+      'data': base64Encode(bytes),
     });
     return MediaUploadResult(
       bucket: res['bucket'] as String,
@@ -67,12 +70,17 @@ class MediaUploadService {
 
   // ---------------------------------------------------------------- internals
 
-  static String _mimeFor(String path) {
-    final p = path.toLowerCase();
-    if (p.endsWith('.jpg') || p.endsWith('.jpeg')) return 'image/jpeg';
-    if (p.endsWith('.png')) return 'image/png';
-    if (p.endsWith('.webp')) return 'image/webp';
-    throw MediaUploadException('bad_type');
+  /// Detects JPEG, PNG or WebP from the file's first bytes. Works on web,
+  /// where file names and paths do not carry an extension.
+  static String? _mimeFromBytes(List<int> b) {
+    if (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return 'image/jpeg';
+    if (b.length >= 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return 'image/png';
+    if (b.length >= 12 &&
+        b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 &&
+        b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) {
+      return 'image/webp';
+    }
+    return null;
   }
 
   static Future<Map<String, dynamic>> _call(Map<String, dynamic> body) async {
@@ -80,27 +88,29 @@ class MediaUploadService {
     if (user == null) throw MediaUploadException('unauthenticated');
     final token = await user.getIdToken();
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    final http.Response res;
     try {
-      final req = await client.postUrl(Uri.parse(_endpoint));
-      req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-      req.write(jsonEncode(body));
-
-      final res = await req.close();
-      final text = await res.transform(utf8.decoder).join();
-      final map = text.isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(text) as Map<String, dynamic>;
-
-      if (res.statusCode >= 300) {
-        throw MediaUploadException(map['error']?.toString() ?? 'http_${res.statusCode}');
-      }
-      return map;
-    } on SocketException {
+      res = await http
+          .post(
+        Uri.parse(_endpoint),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(body),
+      )
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
       throw MediaUploadException('network');
-    } finally {
-      client.close();
     }
+
+    final map = res.body.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(res.body) as Map<String, dynamic>;
+
+    if (res.statusCode >= 300) {
+      throw MediaUploadException(map['error']?.toString() ?? 'http_${res.statusCode}');
+    }
+    return map;
   }
 }

@@ -42,7 +42,7 @@ class _OwnerPaymentQrScreenState extends State<OwnerPaymentQrScreen> {
 
     setState(() => _isUploading = true);
     try {
-      final result = await MediaUploadService.uploadFile(File(picked.path), kind: 'qr');
+      final result = await MediaUploadService.uploadFile(XFile(picked.path), kind: 'qr');
       await FirebaseFirestore.instance.collection('owners').doc(_ownerId).update({
         'paymentQrUrl': result.url,
         'updatedAt': FieldValue.serverTimestamp(),

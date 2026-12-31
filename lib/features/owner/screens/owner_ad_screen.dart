@@ -44,7 +44,7 @@ class _OwnerAdScreenState extends State<OwnerAdScreen> {
 
     setState(() => _isUploadingImage = true);
     try {
-      final result = await MediaUploadService.uploadFile(File(picked.path), kind: 'ad');
+      final result = await MediaUploadService.uploadFile(XFile(picked.path), kind: 'ad');
       setState(() {
         _customBackgroundUrl = result.url;
         _isUploadingImage = false;

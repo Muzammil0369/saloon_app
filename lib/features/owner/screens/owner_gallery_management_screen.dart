@@ -73,7 +73,7 @@ class _OwnerGalleryManagementScreenState extends State<OwnerGalleryManagementScr
       );
 
       if (image != null) {
-        await _uploadImage(File(image.path));
+        await _uploadImage(XFile(image.path));
       }
     } catch (e) {
       Get.snackbar('error'.tr, 'failed_pick_image'.tr);
@@ -81,7 +81,7 @@ class _OwnerGalleryManagementScreenState extends State<OwnerGalleryManagementScr
   }
 
   // Upload image to ImgBB, then save the returned URL in Firestore
-  Future<void> _uploadImage(File imageFile) async {
+  Future<void> _uploadImage(XFile imageFile) async {
     setState(() => _isUploading = true);
 
     try {
